@@ -7,7 +7,7 @@
           <input
             v-model="form.username"
             type="text"
-            placeholder="请输入用户名"
+            placeholder="请输入学号"
             class="input"
           />
         </div>
@@ -47,7 +47,7 @@ export default {
   methods: {
     async handleLogin() {
       if (!this.form.username || !this.form.password) {
-        this.error = '请输入用户名和密码'
+        this.error = '请输入学号和密码'
         return
       }
       this.loading = true

@@ -19,10 +19,33 @@
 			}
 		},
 		{
-			"path": "pages/points-detail/points-detail",
+			"path": "pages/my-reservations/my-reservations",
 			"style": {
-				"navigationBarTitleText": "积分明细",
-				"navigationStyle": "custom"
+				"navigationBarTitleText": "我的预约"
+			}
+		},
+		{
+			"path": "pages/scan-checkin/scan-checkin",
+			"style": {
+				"navigationBarTitleText": "扫码签到"
+			}
+		},
+		{
+			"path": "pages/notifications/notifications",
+			"style": {
+				"navigationBarTitleText": "消息中心"
+			}
+		},
+		{
+			"path": "pages/my-violations/my-violations",
+			"style": {
+				"navigationBarTitleText": "我的违规"
+			}
+		},
+		{
+			"path": "pages/availability/availability",
+			"style": {
+				"navigationBarTitleText": "座位查询"
 			}
 		}
 	],

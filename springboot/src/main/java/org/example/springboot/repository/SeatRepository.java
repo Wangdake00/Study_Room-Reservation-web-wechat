@@ -24,9 +24,12 @@ public interface SeatRepository extends JpaRepository<Seat, Long> {
 
     @Query("SELECT s FROM Seat s WHERE s.room = :room AND s.enabled = true AND s.id NOT IN " +
            "(SELECT r.seat.id FROM Reservation r WHERE r.room = :room AND r.date = :date " +
-           "AND r.status IN ('confirmed', 'checkedin'))")
+           "AND r.status IN ('confirmed', 'checked_in'))")
     List<Seat> findAvailableSeatsByRoomAndDate(@Param("room") Room room, @Param("date") LocalDate date);
 
     @Query("SELECT s FROM Seat s WHERE s.room = :room AND s.seatNumber = :seatNumber")
     Optional<Seat> findByRoomAndSeatNumber(@Param("room") Room room, @Param("seatNumber") String seatNumber);
+
+    /** FR-08 批量导入去重 */
+    boolean existsByRoomAndSeatNumber(Room room, String seatNumber);
 }

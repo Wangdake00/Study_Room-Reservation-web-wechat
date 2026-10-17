@@ -42,8 +42,6 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/api/**")                          // 拦截所有/api/**请求
-                .excludePathPatterns("/api/user/login",              // 放行登录接口
-                                     "/api/user/register");          // 放行注册接口
-        // 说明：登录和注册接口是公共接口，无需认证即可访问
+                .excludePathPatterns("/api/user/login");             // 放行登录接口
     }
 }

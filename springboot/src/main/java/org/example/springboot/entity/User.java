@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -24,11 +25,15 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    @Column(name = "real_name")
+    private String realName;
+
     @Column(nullable = false)
     private String role;
 
-    @Column(nullable = false)
-    private Integer points = 10;
+    /** 违规限制预约截止日期（FR-11），为空表示未受限制 */
+    @Column(name = "restricted_until")
+    private LocalDate restrictedUntil;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;

@@ -20,8 +20,20 @@
         <router-link to="/reservations" class="nav-item">
           <span>预约管理</span>
         </router-link>
-        <router-link to="/points" class="nav-item">
-          <span>积分管理</span>
+        <router-link to="/slots" class="nav-item">
+          <span>时段管理</span>
+        </router-link>
+        <router-link to="/violations" class="nav-item">
+          <span>违规管理</span>
+        </router-link>
+        <router-link to="/stats" class="nav-item">
+          <span>使用率统计</span>
+        </router-link>
+        <router-link to="/qrcode" class="nav-item">
+          <span>签到二维码</span>
+        </router-link>
+        <router-link to="/configs" class="nav-item">
+          <span>系统配置</span>
         </router-link>
       </nav>
     </aside>
@@ -58,7 +70,11 @@ export default {
         'SeatManage': '座位管理',
         'ReservationManage': '预约管理',
         'RoomManage': '自习室管理',
-        'PointManage': '积分管理'
+        'SlotManage': '时段管理',
+        'ViolationManage': '违规管理',
+        'StatsManage': '使用率统计',
+        'QrCode': '签到二维码',
+        'ConfigManage': '系统配置'
       }
       return routeMap[this.$route.name] || ''
     }

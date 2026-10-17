@@ -33,14 +33,6 @@ const request = (options) => {
 
 export const api = {
   user: {
-    register(data) {
-      return request({
-        url: '/user/register',
-        method: 'POST',
-        data: data
-      })
-    },
-    
     login(data) {
       return request({
         url: '/user/login',
@@ -48,50 +40,40 @@ export const api = {
         data: data
       })
     },
-    
+
     logout() {
       return request({
         url: '/user/logout',
         method: 'POST'
       })
     },
-    
+
     getInfo() {
       return request({
         url: '/user/info',
         method: 'GET'
       })
-    },
-    
-    getPoints() {
-      return request({
-        url: '/user/points',
-        method: 'GET'
-      })
-    },
-    
-    checkIn() {
-      return request({
-        url: '/user/checkin',
-        method: 'POST'
-      })
-    },
-    
-    isTodayCheckedIn() {
-      return request({
-        url: '/user/today-checked',
-        method: 'GET'
-      })
-    },
+    }
+  },
 
-    getPointRecords() {
+  slot: {
+    getEnabled() {
       return request({
-        url: '/user/point-records',
+        url: '/slot/enabled',
         method: 'GET'
       })
     }
   },
-  
+
+  room: {
+    list() {
+      return request({
+        url: '/room/list',
+        method: 'GET'
+      })
+    }
+  },
+
   reservation: {
     create(data) {
       return request({
@@ -107,88 +89,65 @@ export const api = {
         data: { roomId: roomId, date: date }
       })
     },
-    
-    list(params) {
+
+    list() {
       return request({
         url: '/reservation/list',
-        method: 'GET',
-        data: params
-      })
-    },
-    
-    get(id) {
-      return request({
-        url: `/reservation/${id}`,
         method: 'GET'
       })
     },
-    
+
     cancel(id) {
       return request({
         url: `/reservation/${id}/cancel`,
         method: 'POST'
       })
     },
-    
-    checkIn(id) {
+
+    checkin(data) {
       return request({
-        url: `/reservation/${id}/checkin`,
-        method: 'POST'
-      })
-    },
-    
-    checkOut(id) {
-      return request({
-        url: `/reservation/${id}/checkout`,
-        method: 'POST'
-      })
-    },
-    processExpired() {
-      return request({
-        url: '/reservation/process-expired',
-        method: 'POST'
+        url: '/reservation/checkin',
+        method: 'POST',
+        data: data
       })
     }
   },
-  
-  room: {
+
+  notification: {
     list() {
       return request({
-        url: '/room/list',
+        url: '/notification/list',
         method: 'GET'
       })
     },
-    
-    get(id) {
+
+    unreadCount() {
       return request({
-        url: `/room/${id}`,
+        url: '/notification/unread-count',
         method: 'GET'
       })
     },
-    
-    getSeats(id, date) {
+
+    markRead(id) {
       return request({
-        url: `/room/${id}/seats`,
-        method: 'GET',
-        data: { date: date }
+        url: `/notification/${id}/read`,
+        method: 'POST'
+      })
+    },
+
+    readAll() {
+      return request({
+        url: '/notification/read-all',
+        method: 'POST'
       })
     }
   },
-  
-  seat: {
-    list(roomId, date) {
+
+  violation: {
+    mine() {
       return request({
-        url: '/seat/list',
-        method: 'GET',
-        data: { roomId: roomId, date: date }
-      })
-    },
-    
-    getStatus(roomId, date) {
-      return request({
-        url: '/seat/detailed-status',
-        method: 'GET',
-        data: { roomId: roomId, date: date }
+        url: '/violation/mine',
+        method: 'GET'
       })
     }
   }

@@ -3,86 +3,68 @@
     <view class="content-wrapper">
       <view class="page-header">
         <text class="page-title">预约座位</text>
+        <view class="msg-entry" @click="goNotifications">
+          <text class="msg-icon">🔔</text>
+          <view v-if="unreadCount > 0" class="msg-badge">
+            <text class="msg-badge-text">{{ unreadCount > 99 ? '99+' : unreadCount }}</text>
+          </view>
+        </view>
       </view>
-      
+
       <view class="form-section">
         <view class="form-item">
           <text class="label">选择自习室</text>
-          <picker 
-            mode="selector" 
-            :range="rooms" 
-            range-key="name"
-            @change="onRoomChange"
-          >
+          <picker mode="selector" :range="rooms" range-key="name" @change="onRoomChange">
             <view class="picker">
               {{ selectedRoom.name || '请选择自习室' }}
             </view>
           </picker>
         </view>
-        
+
         <view class="form-item">
           <text class="label">预约日期</text>
-          <picker 
-            mode="date" 
-            :start="today" 
-            :end="maxDate"
-            @change="onDateChange"
-          >
+          <picker mode="date" :start="today" :end="maxDate" @change="onDateChange">
             <view class="picker">
               {{ selectedDate || '请选择日期' }}
             </view>
           </picker>
         </view>
-        
+
         <view class="form-item">
-          <text class="label">选择时间段</text>
+          <text class="label">选择时段</text>
           <view class="time-slots">
-            <view 
-              v-for="(slot, index) in timeSlots" 
-              :key="index"
-              :class="['time-slot', slot.available ? 'available' : 'booked', slot.selected ? 'selected' : '']"
-              @click="selectTimeSlot(index)"
-            >
-              {{ slot.label }} {{ slot.start }}-{{ slot.end }}
+            <view v-for="slot in timeSlots" :key="slot.id"
+              :class="['time-slot', slot.available ? 'available' : 'booked', slot.id === selectedSlotId ? 'selected' : '']"
+              @click="selectSlot(slot)">
+              {{ slot.slotName }} {{ formatTime(slot.startTime) }}-{{ formatTime(slot.endTime) }}
             </view>
           </view>
+          <view v-if="timeSlots.length === 0" class="slot-empty">
+            <text>暂无可预约时段</text>
+          </view>
         </view>
-        
+
         <view class="form-item">
           <text class="label">选择座位</text>
-          <seat-grid 
-            v-if="selectedRoom.id && selectedDate"
-            :key="bookedSeats.join(',')"
-            :room-name="selectedRoom.name"
-            :date="selectedDate"
-            :booked-seats="bookedSeats"
-            @select="onSeatSelect"
-            ref="seatGrid"
-          />
+          <seat-grid v-if="selectedRoom.id && selectedDate && selectedSlotId" :key="bookedSeats.join(',')"
+            :room-name="selectedRoom.name" :date="selectedDate" :booked-seats="bookedSeats" @select="onSeatSelect"
+            ref="seatGrid" />
+          <view v-else class="seat-placeholder">
+            <text>请先选择自习室、日期和时段</text>
+          </view>
         </view>
       </view>
-      
-      <button 
-        form-type="submit" 
-        class="submit-btn"
-        :disabled="!canSubmit"
-        @click="submitForm"
-      >
+
+      <button form-type="submit" class="submit-btn" :disabled="!canSubmit" @click="submitForm">
         提交预约
       </button>
     </view>
-    
+
     <view class="custom-tab-bar">
-      <view 
-        class="tab-item active"
-        @click="switchToBook"
-      >
+      <view class="tab-item active" @click="switchToBook">
         <text class="tab-text">预约座位</text>
       </view>
-      <view 
-        class="tab-item"
-        @click="switchToUser"
-      >
+      <view class="tab-item" @click="switchToUser">
         <text class="tab-text">我的</text>
       </view>
     </view>
@@ -100,50 +82,65 @@ export default {
   },
   data() {
     return {
-      rooms: [
-        { id: 'roomA', name: '自习室A', totalSeats: 40 },
-        { id: 'roomB', name: '自习室B', totalSeats: 40 }
-      ],
+      rooms: [],
       selectedRoom: {},
       selectedDate: '',
       today: this.getToday(),
       maxDate: this.getMaxDate(),
       timeSlots: [],
+      selectedSlotId: null,
       selectedSeat: null,
       bookedSeats: [],
       allReservations: [],
-      userInfo: {
-        points: 10
-      }
+      unreadCount: 0
     }
   },
   computed: {
     canSubmit() {
-      const result = this.selectedRoom.id && 
-             this.selectedDate && 
-             this.selectedSeat && 
-             this.userInfo.points >= 0 &&
-             this.timeSlots.some(slot => slot.selected)
-      console.log('canSubmit检查:', {
-        hasRoom: !!this.selectedRoom.id,
-        hasDate: !!this.selectedDate,
-        hasSeat: !!this.selectedSeat,
-        hasPoints: this.userInfo.points >= 0,
-        points: this.userInfo.points,
-        hasTime: this.timeSlots.some(slot => slot.selected),
-        result
-      })
-      return result
+      return !!(this.selectedRoom.id && this.selectedDate && this.selectedSlotId && this.selectedSeat)
     }
   },
   onLoad() {
-    this.loadUserInfo()
-    this.initTimeSlots()
+    this.loadRooms()
+    this.loadSlots()
+    this.loadUnreadCount()
   },
   onShow() {
-    this.loadUserInfo()
+    this.loadUnreadCount()
+  },
+  mounted() {
+    this.loadRooms()
+    this.loadSlots()
+    this.loadUnreadCount()
   },
   methods: {
+    goNotifications() {
+      uni.navigateTo({
+        url: '/pages/notifications/notifications'
+      })
+    },
+    async loadRooms() {
+      try {
+        const res = await api.room.list()
+        // 后端 Room 的 id 为数字主键，前端统一使用房间编号 roomId 作为 id
+        this.rooms = (res || []).map(r => ({
+          id: r.roomId,
+          name: r.name,
+          totalSeats: r.totalSeats,
+          description: r.description
+        }))
+      } catch (err) {
+        console.error('获取自习室列表失败:', err)
+        uni.showToast({ title: '获取自习室列表失败', icon: 'none' })
+      }
+    },
+    loadUnreadCount() {
+      api.notification.unreadCount().then(count => {
+        this.unreadCount = Number(count) || 0
+      }).catch(() => {
+        this.unreadCount = 0
+      })
+    },
     switchToBook() {
     },
     switchToUser() {
@@ -160,173 +157,129 @@ export default {
       date.setDate(date.getDate() + 7)
       return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`
     },
+    formatTime(t) {
+      if (!t) return ''
+      return String(t).substring(0, 5)
+    },
     onRoomChange(e) {
       this.selectedRoom = this.rooms[e.detail.value]
-      this.updateTimeSlots()
+      this.resetSeatSelection()
+      this.loadBookedSeats()
     },
     onDateChange(e) {
       this.selectedDate = e.detail.value
-      this.updateTimeSlots()
-    },
-    initTimeSlots() {
-      this.timeSlots = [
-        { start: '08:00', end: '12:00', available: true, selected: false, label: '上午' },
-        { start: '13:00', end: '17:00', available: true, selected: false, label: '下午' },
-        { start: '18:00', end: '22:00', available: true, selected: false, label: '晚上' }
-      ]
-    },
-    updateTimeSlots() {
-      if (!this.selectedRoom.id || !this.selectedDate) return
-      
-      this.initTimeSlots()
-      this.filterPastTimeSlots()
+      this.resetSeatSelection()
+      this.refreshSlotAvailability()
       this.loadBookedSeats()
     },
-    filterPastTimeSlots() {
-      const now = new Date()
-      const selected = new Date(this.selectedDate)
-      const isToday = selected.toDateString() === now.toDateString()
-      
-      if (!isToday) return
-      
-      const currentMinutes = now.getHours() * 60 + now.getMinutes()
-      this.timeSlots.forEach(slot => {
-        const slotEndMinutes = parseInt(slot.end.split(':')[0]) * 60 + parseInt(slot.end.split(':')[1])
-        
-        const minutesDiff = slotEndMinutes - currentMinutes
-        if (minutesDiff <= 30) {
-          slot.available = false
-        }
-      })
-    },
-    async loadBookedSeats() {
-      try {
-        const res = await api.reservation.getActiveReservations(this.selectedRoom.id, this.selectedDate)
-        this.allReservations = res || []
-        this.updateBookedSeatsBySelectedSlots()
-      } catch (err) {
-        console.error('获取预约列表失败', err)
-        this.allReservations = []
-        this.bookedSeats = []
-      }
-    },
-    isTimeSlotConflict(slot, reservationTimeRanges) {
-      const slotStart = parseInt(slot.start.split(':')[0])
-      const slotEnd = parseInt(slot.end.split(':')[0])
-      
-      for (let range of reservationTimeRanges) {
-        const t = range.split('-')
-        if (t.length < 2) continue
-        const rStart = parseInt(t[0].split(':')[0])
-        const rEnd = parseInt(t[1].split(':')[0])
-        if (!(slotEnd <= rStart || slotStart >= rEnd)) {
-          return true
-        }
-      }
-      return false
-    },
-    updateBookedSeatsBySelectedSlots() {
-      const selectedSlots = this.timeSlots.filter(s => s.selected)
-      if (selectedSlots.length === 0) {
-        this.bookedSeats = []
-        return
-      }
-      
-      console.log('所有预约列表:', this.allReservations)
-      const occupied = new Set()
-      this.allReservations.forEach(r => {
-        const rawTimeStr = r.time || ''
-        const times = rawTimeStr.split(',')
-        console.log('预约 seatNumber=' + r.seatNumber + ' 时间段=' + rawTimeStr)
-        for (let slot of selectedSlots) {
-          if (this.isTimeSlotConflict(slot, times.map(t => t.trim()))) {
-            console.log('  -> 与选中时段 ' + slot.label + ' ' + slot.start + '-' + slot.end + ' 冲突!')
-            occupied.add(parseInt(r.seatNumber))
-            break
-          }
-        }
-      })
-      this.bookedSeats = Array.from(occupied)
-      console.log('当前选中时段被占用的座位:', this.bookedSeats)
-    },
-    selectTimeSlot(index) {
-      if (!this.timeSlots[index].available) return
-      
-      const wasSelected = this.timeSlots[index].selected
-      this.timeSlots.forEach((slot, i) => {
-        slot.selected = i === index && !wasSelected
-      })
-      
-      this.updateBookedSeatsBySelectedSlots()
-    },
-    onSeatSelect(seat) {
-      this.selectedSeat = seat
-    },
-    loadUserInfo() {
-      api.user.getPoints().then(res => {
-        console.log('获取积分响应:', res, '类型:', typeof res)
-        this.userInfo.points = Number(res)
-        console.log('设置后userInfo.points:', this.userInfo.points)
-      }).catch((err) => {
-        console.error('获取积分失败:', err)
-        this.userInfo.points = 10
-      })
-    },
-    submitForm() {
-      if (!this.canSubmit) return
-      
-      if (this.userInfo.points < 0) {
-        uni.showToast({
-          title: '积分不足，无法预约',
-          icon: 'none'
-        })
-        return
-      }
-      
-      const selectedTimes = this.timeSlots.filter(slot => slot.selected).map(slot => `${slot.start}-${slot.end}`)
-      
-      const reservationData = {
-        roomId: this.selectedRoom.id,
-        roomName: this.selectedRoom.name,
-        date: this.selectedDate,
-        times: selectedTimes,
-        seatNumber: String(this.selectedSeat.number),
-        seatId: null
-      }
-      
-      console.log('提交预约数据:', reservationData)
-      
-      api.reservation.create(reservationData).then(async (res) => {
-        console.log('预约响应成功:', res)
-        uni.showToast({
-          title: '预约成功',
-          icon: 'success'
-        })
-        await this.loadUserInfo()
-        await new Promise(r => setTimeout(r, 500))
-        if (this.selectedRoom.id && this.selectedDate) {
-          await this.loadBookedSeats()
-        }
-        this.resetForm()
-      }).catch((err) => {
-        console.error('预约失败，详细错误:', err)
-        uni.showToast({
-          title: err?.message || err?.msg || '预约失败',
-          icon: 'none',
-          duration: 3000
-        })
-      })
-    },
-    resetForm() {
-      this.timeSlots.forEach(s => s.selected = false)
-      this.updateBookedSeatsBySelectedSlots()
-      this.selectedRoom = {}
-      this.selectedDate = ''
-      this.timeSlots = []
+    resetSeatSelection() {
       this.selectedSeat = null
       if (this.$refs.seatGrid) {
         this.$refs.seatGrid.resetSelection()
       }
+    },
+    async loadSlots() {
+      try {
+        const res = await api.slot.getEnabled()
+        this.timeSlots = (res || [])
+          .filter(s => s.enabled !== false)
+          .map(s => ({ ...s, available: true }))
+        this.refreshSlotAvailability()
+      } catch (err) {
+        console.error('获取时段失败:', err)
+        this.timeSlots = []
+        uni.showToast({
+          title: '获取可预约时段失败',
+          icon: 'none'
+        })
+      }
+    },
+    // 根据所选日期刷新时段可选状态：仅"今天"已结束或临近结束（30分钟内）的时段不可选
+    refreshSlotAvailability() {
+      if (!this.selectedDate) {
+        this.timeSlots.forEach(slot => { slot.available = true })
+        return
+      }
+      const now = new Date()
+      const selected = new Date(this.selectedDate)
+      const isToday = selected.toDateString() === now.toDateString()
+
+      this.timeSlots.forEach(slot => {
+        if (!isToday) {
+          slot.available = true
+          return
+        }
+        const endParts = this.formatTime(slot.endTime).split(':')
+        const slotEndMinutes = parseInt(endParts[0]) * 60 + parseInt(endParts[1])
+        slot.available = (slotEndMinutes - (now.getHours() * 60 + now.getMinutes())) > 30
+      })
+    },
+    selectSlot(slot) {
+      if (!slot.available) return
+      if (this.selectedSlotId === slot.id) return
+
+      this.selectedSlotId = slot.id
+      this.resetSeatSelection()
+      this.updateBookedSeats()
+    },
+    async loadBookedSeats() {
+      if (!this.selectedRoom.id || !this.selectedDate) {
+        this.allReservations = []
+        this.bookedSeats = []
+        return
+      }
+
+      try {
+        const res = await api.reservation.getActiveReservations(this.selectedRoom.id, this.selectedDate)
+        this.allReservations = res || []
+      } catch (err) {
+        console.error('获取预约列表失败', err)
+        this.allReservations = []
+      }
+      this.updateBookedSeats()
+    },
+    updateBookedSeats() {
+      if (!this.selectedSlotId) {
+        this.bookedSeats = []
+        return
+      }
+
+      this.bookedSeats = this.allReservations
+        .filter(r => r.slotId === this.selectedSlotId)
+        .map(r => parseInt(r.seatNumber))
+        .filter(n => !isNaN(n))
+    },
+    onSeatSelect(seat) {
+      this.selectedSeat = seat
+    },
+    submitForm() {
+      if (!this.canSubmit) return
+
+      const reservationData = {
+        roomId: this.selectedRoom.id,
+        seatId: this.selectedSeat.number,
+        slotId: this.selectedSlotId,
+        date: this.selectedDate
+      }
+
+      console.log('提交预约数据:', reservationData)
+
+      api.reservation.create(reservationData).then(() => {
+        console.log('预约响应成功')
+        uni.showToast({
+          title: '预约成功',
+          icon: 'success'
+        })
+        this.loadBookedSeats()
+        this.resetSeatSelection()
+      }).catch((err) => {
+        console.error('预约失败，详细错误:', err)
+        uni.showToast({
+          title: err?.message || '预约失败',
+          icon: 'none',
+          duration: 3000
+        })
+      })
     }
   }
 }
@@ -347,6 +300,9 @@ export default {
 }
 
 .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 30rpx;
 }
 
@@ -354,6 +310,34 @@ export default {
   font-size: 36rpx;
   font-weight: bold;
   color: #333;
+}
+
+.msg-entry {
+  position: relative;
+  padding: 10rpx;
+}
+
+.msg-icon {
+  font-size: 40rpx;
+}
+
+.msg-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 30rpx;
+  height: 30rpx;
+  background-color: #f44336;
+  border-radius: 15rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6rpx;
+}
+
+.msg-badge-text {
+  font-size: 20rpx;
+  color: #fff;
 }
 
 .form-section {
@@ -418,6 +402,18 @@ export default {
   border-color: #1976D2;
 }
 
+.slot-empty {
+  font-size: 26rpx;
+  color: #999;
+  padding: 10rpx 0;
+}
+
+.seat-placeholder {
+  font-size: 26rpx;
+  color: #999;
+  padding: 20rpx 0;
+}
+
 .submit-btn {
   background-color: #4CAF50;
   color: white;
@@ -438,7 +434,7 @@ export default {
   right: 0;
   background-color: white;
   display: flex;
-  box-shadow: 0 -2rpx 10rpx rgba(0,0,0,0.1);
+  box-shadow: 0 -2rpx 10rpx rgba(0, 0, 0, 0.1);
   padding: 15rpx 0;
   padding-bottom: calc(15rpx + env(safe-area-inset-bottom));
   z-index: 999;

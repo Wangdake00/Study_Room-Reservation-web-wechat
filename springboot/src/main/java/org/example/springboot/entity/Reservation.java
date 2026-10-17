@@ -34,11 +34,24 @@ public class Reservation {
     @Column(nullable = false)
     private LocalDate date;
 
+    /** 预约时段（FR-09），关联 time_slots 表 */
+    @ManyToOne
+    @JoinColumn(name = "slot_id")
+    private TimeSlot slot;
+
+    /** 时段文本快照，创建预约时从时段表冗余写入 */
     @Column(nullable = false)
     private String timeRange;
 
+    /**
+     * 状态：confirmed(待签到) / checked_in(已签到) / cancelled(已取消) / violated(已违规)
+     */
     @Column(nullable = false)
     private String status;
+
+    /** 签到截止时刻 = 预约日期 + 时段开始 + 宽限分钟（FR-06） */
+    @Column(name = "checkin_deadline")
+    private LocalDateTime checkinDeadline;
 
     @Column(name = "check_in_time")
     private LocalDateTime checkInTime;
@@ -46,8 +59,9 @@ public class Reservation {
     @Column(name = "check_out_time")
     private LocalDateTime checkOutTime;
 
-    @Column
-    private Boolean violation = false;
+    /** 到期提醒是否已发送（FR-07），避免重复推送 */
+    @Column(name = "remind_sent", nullable = false)
+    private Boolean remindSent = false;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;

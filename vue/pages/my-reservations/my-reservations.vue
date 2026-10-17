@@ -6,29 +6,19 @@
     
     <view class="tabs">
       <view 
-        :class="['tab', activeTab === 0 ? 'active' : '']"
-        @click="activeTab = 0"
+        v-for="(tab, index) in tabs" 
+        :key="index"
+        :class="['tab', activeTab === index ? 'active' : '']"
+        @click="activeTab = index"
       >
-        待签到
-      </view>
-      <view 
-        :class="['tab', activeTab === 1 ? 'active' : '']"
-        @click="activeTab = 1"
-      >
-        进行中
-      </view>
-      <view 
-        :class="['tab', activeTab === 2 ? 'active' : '']"
-        @click="activeTab = 2"
-      >
-        已完成
+        {{ tab }}
       </view>
     </view>
     
     <view class="reservation-list">
       <view 
-        v-for="(reservation, index) in filteredReservations" 
-        :key="index"
+        v-for="reservation in filteredReservations" 
+        :key="reservation.id"
         class="reservation-item"
       >
         <view class="reservation-header">
@@ -45,47 +35,32 @@
           </view>
           <view class="info-row">
             <text class="info-icon">🕐</text>
-            <text>{{ reservation.time }}</text>
+            <text>{{ reservation.timeRange }}</text>
           </view>
           <view class="info-row">
             <text class="info-icon">💺</text>
             <text>座位号: {{ reservation.seatNumber }}</text>
           </view>
-          <view class="info-row" v-if="reservation.checkInTime">
-            <text class="info-icon">✅</text>
-            <text>签到时间: {{ this.formatDateTime(reservation.checkInTime) }}</text>
-          </view>
-          <view class="info-row" v-if="reservation.checkOutTime">
-            <text class="info-icon">📤</text>
-            <text>签退时间: {{ this.formatDateTime(reservation.checkOutTime) }}</text>
-          </view>
-          <view class="info-row" v-if="reservation.violation">
-            <text class="info-icon">⚠️</text>
-            <text class="violation-text">违约扣除3积分</text>
+          <view class="info-row" v-if="reservation.checkinDeadline">
+            <text class="info-icon">⏰</text>
+            <text>签到截止: {{ formatDeadline(reservation.checkinDeadline) }}</text>
           </view>
         </view>
         
         <view class="action-buttons">
           <button 
-            v-if="reservation.status === 'confirmed' && !reservation.checkInTime"
-            @click="checkIn(reservation)"
+            v-if="reservation.status === 'confirmed' && reservation.date === todayStr"
+            @click="goScanCheckin"
             class="action-btn checkin"
           >
-            签到
-          </button>
-          <button 
-            v-if="reservation.status === 'checkedin' && !reservation.checkOutTime"
-            @click="checkOut(reservation)"
-            class="action-btn checkout"
-          >
-            签退
+            扫码签到
           </button>
           <button 
             v-if="reservation.status === 'confirmed'"
-            @click="cancelReservation(reservation, index)"
+            @click="cancelReservation(reservation)"
             class="action-btn cancel"
           >
-            取消
+            取消预约
           </button>
         </view>
       </view>
@@ -106,24 +81,30 @@ export default {
   data() {
     return {
       activeTab: 0,
-      reservations: []
+      tabs: ['全部', '待签到', '已签到', '已取消', '已违规'],
+      tabStatuses: ['', 'confirmed', 'checked_in', 'cancelled', 'violated'],
+      reservations: [],
+      todayStr: this.getToday()
     }
   },
   onShow() {
+    this.todayStr = this.getToday()
     this.loadReservations()
   },
   computed: {
     filteredReservations() {
-      if (this.activeTab === 0) {
-        return this.reservations.filter(r => r.status === 'confirmed')
-      } else if (this.activeTab === 1) {
-        return this.reservations.filter(r => r.status === 'checkedin')
-      } else {
-        return this.reservations.filter(r => r.status === 'completed')
+      const status = this.tabStatuses[this.activeTab]
+      if (!status) {
+        return this.reservations
       }
+      return this.reservations.filter(r => r.status === status)
     }
   },
   methods: {
+    getToday() {
+      const date = new Date()
+      return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`
+    },
     async refresh() {
       console.log('刷新我的预约')
       await this.loadReservations()
@@ -138,21 +119,24 @@ export default {
         this.reservations = []
       }
     },
-    formatDateTime(dt) {
+    formatDeadline(dt) {
       if (!dt) return ''
-      return String(dt).substring(11, 16)
+      const s = String(dt)
+      if (s.indexOf(' ') > -1) {
+        return s.split(' ')[1].substring(0, 5)
+      }
+      return s.substring(0, 5)
     },
     getStatusClass(status) {
       switch (status) {
         case 'confirmed':
           return 'pending'
-        case 'checkedin':
+        case 'checked_in':
           return 'ongoing'
-        case 'completed':
-          return 'completed'
         case 'cancelled':
-        case 'canceled':
           return 'canceled'
+        case 'violated':
+          return 'violated'
         default:
           return ''
       }
@@ -161,44 +145,22 @@ export default {
       switch (status) {
         case 'confirmed':
           return '待签到'
-        case 'checkedin':
-          return '进行中'
-        case 'completed':
-          return '已完成'
+        case 'checked_in':
+          return '已签到'
         case 'cancelled':
-        case 'canceled':
           return '已取消'
+        case 'violated':
+          return '已违规'
         default:
           return status
       }
     },
-    async checkIn(reservation) {
-      try {
-        await api.reservation.checkIn(reservation.id)
-        uni.showToast({ title: '签到成功', icon: 'success' })
-        await this.loadReservations()
-      } catch (err) {
-        console.error('签到失败:', err)
-        uni.showToast({
-          title: err?.message || '签到失败',
-          icon: 'none'
-        })
-      }
+    goScanCheckin() {
+      uni.navigateTo({
+        url: '/pages/scan-checkin/scan-checkin'
+      })
     },
-    async checkOut(reservation) {
-      try {
-        await api.reservation.checkOut(reservation.id)
-        uni.showToast({ title: '签退成功', icon: 'success' })
-        await this.loadReservations()
-      } catch (err) {
-        console.error('签退失败:', err)
-        uni.showToast({
-          title: err?.message || '签退失败',
-          icon: 'none'
-        })
-      }
-    },
-    cancelReservation(reservation, index) {
+    cancelReservation(reservation) {
       uni.showModal({
         title: '确认取消',
         content: '确定要取消此预约吗？',
@@ -250,8 +212,8 @@ export default {
 .tab {
   flex: 1;
   text-align: center;
-  padding: 25rpx;
-  font-size: 28rpx;
+  padding: 25rpx 0;
+  font-size: 26rpx;
   color: #666;
   position: relative;
 }
@@ -316,14 +278,14 @@ export default {
   color: #1976D2;
 }
 
-.status.completed {
-  background-color: #e8f5e9;
-  color: #2e7d32;
-}
-
 .status.canceled {
   background-color: #fafafa;
   color: #999;
+}
+
+.status.violated {
+  background-color: #ffebee;
+  color: #c62828;
 }
 
 .reservation-body {
@@ -343,10 +305,6 @@ export default {
   font-size: 28rpx;
 }
 
-.violation-text {
-  color: #f44336;
-}
-
 .action-buttons {
   display: flex;
   gap: 15rpx;
@@ -362,11 +320,6 @@ export default {
 
 .action-btn.checkin {
   background-color: #4CAF50;
-  color: white;
-}
-
-.action-btn.checkout {
-  background-color: #2196F3;
   color: white;
 }
 

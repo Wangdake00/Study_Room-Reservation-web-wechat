@@ -22,8 +22,26 @@
       </div>
       <div class="stat-card">
         <div class="stat-info">
-          <div class="stat-value">{{ stats.reservationCount }}</div>
-          <div class="stat-label">预约记录</div>
+          <div class="stat-value">{{ stats.todayReservations }}</div>
+          <div class="stat-label">今日预约</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.todayCheckins }}</div>
+          <div class="stat-label">今日签到</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.todayViolations }}</div>
+          <div class="stat-label">今日违规</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-info">
+          <div class="stat-value">{{ stats.pendingViolations }}</div>
+          <div class="stat-label">待处理违规</div>
         </div>
       </div>
     </div>
@@ -41,7 +59,10 @@ export default {
         userCount: 0,
         roomCount: 0,
         seatCount: 0,
-        reservationCount: 0
+        todayReservations: 0,
+        todayCheckins: 0,
+        todayViolations: 0,
+        pendingViolations: 0
       }
     }
   },

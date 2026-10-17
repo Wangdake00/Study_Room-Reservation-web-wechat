@@ -8,14 +8,18 @@ import java.time.LocalDateTime;
 @Data
 public class ReservationDTO {
     private Long id;
+    private String roomId;
     private String roomName;
-    private LocalDate date;
-    private String time;
     private String seatNumber;
+    private LocalDate date;
+    private String timeRange;
+    private Long slotId;
+    /** confirmed(待签到)/checked_in(已签到)/cancelled(已取消)/violated(已违规) */
     private String status;
+    private LocalDateTime checkinDeadline;
     private LocalDateTime checkInTime;
     private LocalDateTime checkOutTime;
-    private Boolean violation;
     private String username;
+    private String realName;
     private LocalDateTime createdAt;
 }

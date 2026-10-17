@@ -18,33 +18,6 @@ export const user = {
   },
   delete(id) {
     return request.delete(`/admin/users/${id}`)
-  },
-  adjustPoints(id, points) {
-    return request.post(`/admin/users/${id}/adjust-points`, { points })
-  }
-}
-
-export const seat = {
-  list(roomId) {
-    return request.get('/admin/seats', { params: { roomId } })
-  },
-  create(data) {
-    return request.post('/admin/seats', data)
-  },
-  delete(id) {
-    return request.delete(`/admin/seats/${id}`)
-  },
-  toggle(id) {
-    return request.put(`/admin/seats/${id}/toggle`)
-  }
-}
-
-export const reservation = {
-  list() {
-    return request.get('/admin/reservations')
-  },
-  delete(id) {
-    return request.delete(`/admin/reservations/${id}`)
   }
 }
 
@@ -63,11 +36,74 @@ export const room = {
   }
 }
 
-export const pointRecord = {
-  list() {
-    return request.get('/admin/point-records')
+export const seat = {
+  list(roomId) {
+    return request.get('/admin/seats', { params: { roomId } })
+  },
+  create(data) {
+    return request.post('/admin/seats', data)
+  },
+  batchImport(data) {
+    return request.post('/admin/seats/batch-import', data)
+  },
+  toggle(id) {
+    return request.put(`/admin/seats/${id}/toggle`)
   },
   delete(id) {
-    return request.delete(`/admin/point-records/${id}`)
+    return request.delete(`/admin/seats/${id}`)
+  }
+}
+
+export const slot = {
+  list() {
+    return request.get('/slot/list')
+  },
+  create(data) {
+    return request.post('/slot/create', data)
+  },
+  update(id, data) {
+    return request.put(`/slot/${id}`, data)
+  },
+  toggle(id) {
+    return request.put(`/slot/${id}/toggle`)
+  },
+  delete(id) {
+    return request.delete(`/slot/${id}`)
+  }
+}
+
+export const config = {
+  list() {
+    return request.get('/config/list')
+  },
+  update(data) {
+    return request.put('/config/update', data)
+  }
+}
+
+export const violation = {
+  list() {
+    return request.get('/violation/list')
+  },
+  process(id, data) {
+    return request.post(`/violation/${id}/process`, data)
+  }
+}
+
+export const stats = {
+  usage(start, end) {
+    return request.get('/stats/usage', { params: { start, end } })
+  }
+}
+
+export const reservation = {
+  list() {
+    return request.get('/admin/reservations')
+  },
+  delete(id) {
+    return request.delete(`/admin/reservations/${id}`)
+  },
+  cleanup() {
+    return request.post('/reservation/cleanup')
   }
 }

@@ -10,6 +10,7 @@
           </option>
         </select>
         <button @click="showAddDialog = true" class="add-btn">新增座位</button>
+        <button @click="openBatchDialog" class="batch-btn">批量导入</button>
       </div>
     </div>
 
@@ -81,6 +82,33 @@
         </div>
       </div>
     </div>
+
+    <div v-if="showBatchDialog" class="dialog-overlay" @click.self="showBatchDialog = false">
+      <div class="dialog">
+        <h3>批量导入座位</h3>
+        <div class="form-item">
+          <label>所属自习室</label>
+          <select v-model="batchForm.roomId">
+            <option v-for="room in rooms" :key="room.id" :value="room.id">
+              {{ room.name }}
+            </option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label>座位列表</label>
+          <textarea
+            v-model="batchForm.text"
+            rows="8"
+            placeholder="每行一个座位，格式：座位号,桌号,边&#10;例如：1,1,top&#10;2,1,top&#10;3,1,bottom"
+          ></textarea>
+        </div>
+        <p class="batch-tip">说明：每行格式为「座位号,桌号,边」，边只能是 top（上排）或 bottom（下排），已存在的座位号会自动跳过。</p>
+        <div class="dialog-footer">
+          <button @click="showBatchDialog = false" class="cancel-btn">取消</button>
+          <button @click="handleBatchImport" class="confirm-btn">导入</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -100,6 +128,11 @@ export default {
         seatNumber: '',
         tableNum: '',
         side: 'top'
+      },
+      showBatchDialog: false,
+      batchForm: {
+        roomId: '',
+        text: ''
       }
     }
   },
@@ -114,6 +147,9 @@ export default {
         this.rooms = res.data
         if (this.rooms.length > 0 && !this.newSeat.roomId) {
           this.newSeat.roomId = this.rooms[0].id
+        }
+        if (this.rooms.length > 0 && !this.batchForm.roomId) {
+          this.batchForm.roomId = this.rooms[0].id
         }
       } catch (err) {
         console.error('加载自习室列表失败', err)
@@ -139,6 +175,52 @@ export default {
         this.loadSeats()
       } catch (err) {
         alert(err.message || '添加失败')
+      }
+    },
+    openBatchDialog() {
+      this.batchForm.text = ''
+      this.showBatchDialog = true
+    },
+    parseBatchSeats() {
+      const seats = []
+      const invalidLines = []
+      const lines = this.batchForm.text.replace(/，/g, ',').split('\n')
+      lines.forEach((line, index) => {
+        const trimmed = line.trim()
+        if (!trimmed) return
+        const parts = trimmed.split(',').map(p => p.trim())
+        const side = (parts[2] || '').toLowerCase()
+        if (parts.length !== 3 || !parts[0] || (side !== 'top' && side !== 'bottom')) {
+          invalidLines.push(index + 1)
+          return
+        }
+        seats.push({ seatNumber: parts[0], tableNum: parts[1], side })
+      })
+      return { seats, invalidLines }
+    },
+    async handleBatchImport() {
+      if (!this.batchForm.roomId) {
+        alert('请选择所属自习室')
+        return
+      }
+      const { seats, invalidLines } = this.parseBatchSeats()
+      if (invalidLines.length > 0) {
+        alert(`第 ${invalidLines.join('、')} 行格式有误，请检查后重试`)
+        return
+      }
+      if (seats.length === 0) {
+        alert('请输入至少一个座位（每行格式：座位号,桌号,边）')
+        return
+      }
+      try {
+        const res = await seat.batchImport({ roomId: this.batchForm.roomId, seats })
+        const data = res.data || {}
+        alert(`导入${data.imported || 0}个，跳过${data.skipped || 0}个`)
+        this.showBatchDialog = false
+        this.batchForm.text = ''
+        this.loadSeats()
+      } catch (err) {
+        alert(err.message || '批量导入失败')
       }
     },
     async handleToggle(seatItem) {
@@ -207,6 +289,20 @@ export default {
 
 .add-btn:hover {
   background: #2980b9;
+}
+
+.batch-btn {
+  padding: 10px 20px;
+  background: #f39c12;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.batch-btn:hover {
+  background: #e67e22;
 }
 
 .table-container {
@@ -282,6 +378,12 @@ export default {
   background: #c0392b;
 }
 
+.batch-tip {
+  font-size: 12px;
+  color: #999;
+  margin-bottom: 10px;
+}
+
 .dialog-overlay {
   position: fixed;
   top: 0;
@@ -296,7 +398,7 @@ export default {
 }
 
 .dialog {
-  width: 400px;
+  width: 450px;
   padding: 30px;
   background: white;
   border-radius: 10px;
@@ -320,12 +422,15 @@ export default {
 }
 
 .form-item input,
-.form-item select {
+.form-item select,
+.form-item textarea {
   width: 100%;
   padding: 10px;
   border: 1px solid #ddd;
   border-radius: 5px;
   font-size: 14px;
+  font-family: inherit;
+  box-sizing: border-box;
 }
 
 .dialog-footer {

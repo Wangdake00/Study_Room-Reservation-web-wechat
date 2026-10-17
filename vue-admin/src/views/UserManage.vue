@@ -10,9 +10,10 @@
         <thead>
           <tr>
             <th>ID</th>
-            <th>用户名</th>
+            <th>学号</th>
+            <th>姓名</th>
             <th>角色</th>
-            <th>积分</th>
+            <th>状态</th>
             <th>注册时间</th>
             <th>操作</th>
           </tr>
@@ -21,15 +22,20 @@
           <tr v-for="user in users" :key="user.id">
             <td>{{ user.id }}</td>
             <td>{{ user.username }}</td>
+            <td>{{ user.realName || '-' }}</td>
             <td>
               <span :class="['role-tag', user.role === 'ADMIN' ? 'admin' : 'user']">
                 {{ user.role === 'ADMIN' ? '管理员' : '普通用户' }}
               </span>
             </td>
-            <td>{{ user.points }}</td>
+            <td>
+              <span v-if="isRestricted(user)" class="restrict-tag">
+                限制预约至{{ formatDateOnly(user.restrictedUntil) }}
+              </span>
+              <span v-else class="normal-tag">正常</span>
+            </td>
             <td>{{ formatDate(user.createdAt) }}</td>
             <td>
-              <button @click="openAdjustDialog(user)" class="adjust-btn">调整积分</button>
               <button @click="handleDelete(user.id)" class="delete-btn">删除</button>
             </td>
           </tr>
@@ -41,8 +47,12 @@
       <div class="dialog">
         <h3>新增用户</h3>
         <div class="form-item">
-          <label>用户名</label>
-          <input v-model="newUser.username" type="text" placeholder="请输入用户名" />
+          <label>学号</label>
+          <input v-model="newUser.username" type="text" placeholder="请输入学号" />
+        </div>
+        <div class="form-item">
+          <label>姓名</label>
+          <input v-model="newUser.realName" type="text" placeholder="请输入姓名" />
         </div>
         <div class="form-item">
           <label>密码</label>
@@ -61,28 +71,6 @@
         </div>
       </div>
     </div>
-    
-    <div v-if="showAdjustDialog" class="dialog-overlay" @click.self="showAdjustDialog = false">
-      <div class="dialog">
-        <h3>调整积分</h3>
-        <div class="form-item">
-          <label>当前用户</label>
-          <div class="info-text">{{ adjustTargetUser.username }}</div>
-        </div>
-        <div class="form-item">
-          <label>当前积分</label>
-          <div class="info-text">{{ adjustTargetUser.points }} 分</div>
-        </div>
-        <div class="form-item">
-          <label>积分变动 (+/-)</label>
-          <input v-model="adjustPointsValue" type="number" placeholder="例如: +5 或 -3" />
-        </div>
-        <div class="dialog-footer">
-          <button @click="showAdjustDialog = false" class="cancel-btn">取消</button>
-          <button @click="handleAdjust" class="confirm-btn">确定调整</button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -97,12 +85,10 @@ export default {
       showAddDialog: false,
       newUser: {
         username: '',
+        realName: '',
         password: '',
         role: 'USER'
-      },
-      showAdjustDialog: false,
-      adjustTargetUser: {},
-      adjustPointsValue: 0
+      }
     }
   },
   mounted() {
@@ -118,38 +104,18 @@ export default {
       }
     },
     async handleAdd() {
-      if (!this.newUser.username || !this.newUser.password) {
+      if (!this.newUser.username || !this.newUser.realName || !this.newUser.password) {
         alert('请填写完整信息')
         return
       }
       try {
         await user.create(this.newUser)
         this.showAddDialog = false
-        this.newUser = { username: '', password: '', role: 'USER' }
+        this.newUser = { username: '', realName: '', password: '', role: 'USER' }
         this.loadUsers()
+        alert('添加成功')
       } catch (err) {
         alert(err.message || '添加失败')
-      }
-    },
-    openAdjustDialog(user) {
-      this.adjustTargetUser = { ...user }
-      this.adjustPointsValue = 0
-      this.showAdjustDialog = true
-    },
-    async handleAdjust() {
-      const points = parseInt(this.adjustPointsValue)
-      if (isNaN(points)) {
-        alert('请输入有效的积分数值')
-        return
-      }
-      if (!confirm(`确定要给用户「${this.adjustTargetUser.username}」调整积分 ${points} 吗？`)) return
-      try {
-        await user.adjustPoints(this.adjustTargetUser.id, points)
-        this.showAdjustDialog = false
-        this.loadUsers()
-        alert('积分调整成功')
-      } catch (err) {
-        alert(err.message || '积分调整失败')
       }
     },
     async handleDelete(id) {
@@ -161,10 +127,20 @@ export default {
         alert(err.message || '删除失败')
       }
     },
+    isRestricted(user) {
+      if (!user.restrictedUntil) return false
+      const today = new Date()
+      const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+      return String(user.restrictedUntil).slice(0, 10) >= todayStr
+    },
     formatDate(dateStr) {
       if (!dateStr) return '-'
       const date = new Date(dateStr)
       return date.toLocaleString('zh-CN')
+    },
+    formatDateOnly(dateStr) {
+      if (!dateStr) return '-'
+      return String(dateStr).slice(0, 10)
     }
   }
 }
@@ -246,19 +222,20 @@ export default {
   color: white;
 }
 
-.adjust-btn {
-  padding: 6px 15px;
-  background: #f39c12;
-  color: white;
-  border: none;
+.restrict-tag {
+  padding: 4px 10px;
   border-radius: 3px;
-  cursor: pointer;
   font-size: 12px;
-  margin-right: 8px;
+  background: #e74c3c;
+  color: white;
 }
 
-.adjust-btn:hover {
-  background: #e67e22;
+.normal-tag {
+  padding: 4px 10px;
+  border-radius: 3px;
+  font-size: 12px;
+  background: #2ecc71;
+  color: white;
 }
 
 .delete-btn {

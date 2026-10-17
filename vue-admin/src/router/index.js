@@ -5,7 +5,11 @@ import UserManage from '../views/UserManage.vue'
 import SeatManage from '../views/SeatManage.vue'
 import ReservationManage from '../views/ReservationManage.vue'
 import RoomManage from '../views/RoomManage.vue'
-import PointManage from '../views/PointManage.vue'
+import SlotManage from '../views/SlotManage.vue'
+import ConfigManage from '../views/ConfigManage.vue'
+import ViolationManage from '../views/ViolationManage.vue'
+import StatsManage from '../views/StatsManage.vue'
+import QrCode from '../views/QrCode.vue'
 import Layout from '../views/Layout.vue'
 
 const routes = [
@@ -45,9 +49,29 @@ const routes = [
         component: RoomManage
       },
       {
-        path: 'points',
-        name: 'PointManage',
-        component: PointManage
+        path: 'slots',
+        name: 'SlotManage',
+        component: SlotManage
+      },
+      {
+        path: 'violations',
+        name: 'ViolationManage',
+        component: ViolationManage
+      },
+      {
+        path: 'stats',
+        name: 'StatsManage',
+        component: StatsManage
+      },
+      {
+        path: 'qrcode',
+        name: 'QrCode',
+        component: QrCode
+      },
+      {
+        path: 'configs',
+        name: 'ConfigManage',
+        component: ConfigManage
       }
     ]
   }
@@ -61,7 +85,7 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('adminToken')
   const role = localStorage.getItem('adminRole')
-  
+
   if (to.path !== '/login' && (!token || role !== 'ADMIN')) {
     next('/login')
   } else if (to.path === '/login' && token && role === 'ADMIN') {

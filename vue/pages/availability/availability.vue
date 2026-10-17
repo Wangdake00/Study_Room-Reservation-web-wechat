@@ -3,34 +3,38 @@
     <view class="page-header">
       <text class="page-title">座位状态</text>
     </view>
-    
+
     <view class="date-selector">
       <view class="date-tabs">
-        <view 
-          v-for="(day, index) in weekDays" 
-          :key="index"
-          :class="['date-tab', selectedDateIndex === index ? 'active' : '']"
-          @click="selectDate(index)"
-        >
+        <view v-for="(day, index) in weekDays" :key="index"
+          :class="['date-tab', selectedDateIndex === index ? 'active' : '']" @click="selectDate(index)">
           <text class="day-name">{{ day.name }}</text>
           <text class="day-date">{{ day.date }}</text>
         </view>
       </view>
     </view>
-    
+
     <view class="room-selector">
-      <picker 
-        mode="selector" 
-        :range="rooms" 
-        range-key="name"
-        @change="onRoomChange"
-      >
+      <picker mode="selector" :range="rooms" range-key="name" @change="onRoomChange">
         <view class="picker">
           {{ selectedRoom.name || '请选择自习室' }}
         </view>
       </picker>
     </view>
-    
+
+    <view class="slot-selector">
+      <text class="slot-label">时段</text>
+      <view class="slot-chips">
+        <view v-for="slot in timeSlots" :key="slot.id"
+          :class="['slot-chip', selectedSlotId === slot.id ? 'active' : '']" @click="selectSlot(slot)">
+          {{ slot.slotName }} {{ formatTime(slot.startTime) }}-{{ formatTime(slot.endTime) }}
+        </view>
+      </view>
+      <view v-if="timeSlots.length === 0" class="slot-empty">
+        <text>暂无可预约时段</text>
+      </view>
+    </view>
+
     <view class="section">
       <text class="section-title">座位状态图</text>
       <view class="room-layout">
@@ -44,21 +48,13 @@
             <text class="area-label">饮水机</text>
           </view>
         </view>
-        
+
         <view class="tables-area">
-          <view 
-            v-for="(table, tableIndex) in tables" 
-            :key="tableIndex"
-            class="table-group"
-          >
+          <view v-for="(table, tableIndex) in tables" :key="tableIndex" class="table-group">
             <view class="table-desk">
               <view class="seats-top">
-                <view 
-                  v-for="seat in table.topSeats" 
-                  :key="seat.id"
-                  :class="['seat', getSeatClass(seat.status)]"
-                  @click="showSeatDetail(seat)"
-                >
+                <view v-for="seat in table.topSeats" :key="seat.id" :class="['seat', getSeatClass(seat.status)]"
+                  @click="showSeatDetail(seat)">
                   <text class="seat-num">{{ seat.number }}</text>
                 </view>
               </view>
@@ -66,26 +62,22 @@
                 <text class="desk-label">桌子{{ tableIndex + 1 }}</text>
               </view>
               <view class="seats-bottom">
-                <view 
-                  v-for="seat in table.bottomSeats" 
-                  :key="seat.id"
-                  :class="['seat', getSeatClass(seat.status)]"
-                  @click="showSeatDetail(seat)"
-                >
+                <view v-for="seat in table.bottomSeats" :key="seat.id" :class="['seat', getSeatClass(seat.status)]"
+                  @click="showSeatDetail(seat)">
                   <text class="seat-num">{{ seat.number }}</text>
                 </view>
               </view>
             </view>
           </view>
         </view>
-        
+
         <view class="entrance">
           <text class="entrance-text">入口</text>
           <view class="entrance-arrow">⬆️</view>
         </view>
       </view>
     </view>
-    
+
     <view class="section">
       <text class="section-title">统计信息</text>
       <view class="stats-grid">
@@ -119,24 +111,42 @@ export default {
     return {
       selectedDateIndex: 0,
       weekDays: this.generateWeekDays(),
-      rooms: [
-        { id: 'roomA', name: '自习室A', totalSeats: 40 },
-        { id: 'roomB', name: '自习室B', totalSeats: 40 }
-      ],
-      selectedRoom: { id: 'roomA', name: '自习室A', totalSeats: 40 },
+      rooms: [],
+      selectedRoom: {},
+      timeSlots: [],
+      selectedSlotId: null,
       tables: [],
       stats: {
-        total: 40,
-        available: 28,
-        booked: 8,
-        occupied: 4
+        total: 0,
+        available: 0,
+        booked: 0,
+        occupied: 0
       }
     }
   },
   onLoad() {
-    this.loadSeats()
+    this.loadRooms()
+    this.loadSlots()
   },
   methods: {
+    async loadRooms() {
+      try {
+        const res = await api.room.list()
+        // 后端 Room 的 id 为数字主键，前端统一使用房间编号 roomId 作为 id
+        this.rooms = (res || []).map(r => ({
+          id: r.roomId,
+          name: r.name,
+          totalSeats: r.totalSeats,
+          description: r.description
+        }))
+        if (this.rooms.length > 0 && !this.selectedRoom.id) {
+          this.selectedRoom = this.rooms[0]
+        }
+        this.loadSeats()
+      } catch (err) {
+        console.error('获取自习室列表失败:', err)
+      }
+    },
     async refresh() {
       console.log('刷新座位状态')
       await this.loadSeats()
@@ -145,7 +155,7 @@ export default {
       const days = []
       const today = new Date()
       const dayNames = ['日', '一', '二', '三', '四', '五', '六']
-      
+
       for (let i = 0; i < 7; i++) {
         const date = new Date(today)
         date.setDate(today.getDate() + i)
@@ -156,6 +166,28 @@ export default {
         })
       }
       return days
+    },
+    formatTime(t) {
+      if (!t) return ''
+      return String(t).substring(0, 5)
+    },
+    async loadSlots() {
+      try {
+        const res = await api.slot.getEnabled()
+        this.timeSlots = (res || []).filter(s => s.enabled !== false)
+        if (this.timeSlots.length > 0) {
+          this.selectedSlotId = this.timeSlots[0].id
+        }
+      } catch (err) {
+        console.error('获取时段失败:', err)
+        this.timeSlots = []
+      }
+      this.loadSeats()
+    },
+    selectSlot(slot) {
+      if (this.selectedSlotId === slot.id) return
+      this.selectedSlotId = slot.id
+      this.loadSeats()
     },
     selectDate(index) {
       this.selectedDateIndex = index
@@ -170,14 +202,14 @@ export default {
       const seatsPerTable = 8
       const topSeats = 4
       let globalSeatNum = 1
-      
+
       for (let t = 0; t < 5; t++) {
         const table = {
           id: `table-${t}`,
           topSeats: [],
           bottomSeats: []
         }
-        
+
         for (let i = 0; i < topSeats; i++) {
           table.topSeats.push({
             id: `seat-${t}-top-${i}`,
@@ -186,7 +218,7 @@ export default {
             side: 'top'
           })
         }
-        
+
         for (let i = 0; i < topSeats; i++) {
           table.bottomSeats.push({
             id: `seat-${t}-bottom-${i}`,
@@ -195,7 +227,7 @@ export default {
             side: 'bottom'
           })
         }
-        
+
         tables.push(table)
       }
       return tables
@@ -203,32 +235,32 @@ export default {
     async loadSeats() {
       this.tables = this.generateTables()
       const allSeats = []
-      
+
       this.tables.forEach(table => {
         table.topSeats.forEach(s => allSeats.push(s))
         table.bottomSeats.forEach(s => allSeats.push(s))
       })
-      
+
       allSeats.forEach(seat => {
         seat.status = 'available'
       })
-      
-      try {
-        const date = this.weekDays[this.selectedDateIndex].fullDate
-        const res = await api.seat.getStatus(this.selectedRoom.id, date)
-        
-        if (res.data) {
-          res.data.forEach(status => {
-            const seat = allSeats.find(s => s.number === status.seatNumber)
+
+      if (this.selectedSlotId) {
+        try {
+          const date = this.weekDays[this.selectedDateIndex].fullDate
+          const res = await api.reservation.getActiveReservations(this.selectedRoom.id, date)
+          const slotReservations = (res || []).filter(r => r.slotId === this.selectedSlotId)
+          slotReservations.forEach(r => {
+            const seat = allSeats.find(s => s.number === parseInt(r.seatNumber))
             if (seat) {
-              seat.status = status.status
+              seat.status = r.status === 'checked_in' ? 'occupied' : 'booked'
             }
           })
+        } catch (err) {
+          console.error('获取座位状态失败', err)
         }
-      } catch (err) {
-        console.error('获取座位状态失败', err)
       }
-      
+
       this.updateStats()
     },
     updateStats() {
@@ -237,7 +269,7 @@ export default {
         table.topSeats.forEach(s => allSeats.push(s))
         table.bottomSeats.forEach(s => allSeats.push(s))
       })
-      
+
       this.stats.total = allSeats.length
       this.stats.available = allSeats.filter(s => s.status === 'available').length
       this.stats.booked = allSeats.filter(s => s.status === 'booked').length
@@ -355,6 +387,46 @@ export default {
   color: #333;
 }
 
+.slot-selector {
+  background-color: #fff;
+  margin: 0 20rpx 20rpx;
+  padding: 20rpx;
+  border-radius: 12rpx;
+}
+
+.slot-label {
+  display: block;
+  margin-bottom: 15rpx;
+  font-size: 28rpx;
+  color: #333;
+  font-weight: 500;
+}
+
+.slot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15rpx;
+}
+
+.slot-chip {
+  padding: 15rpx 25rpx;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+  background-color: #f5f5f5;
+  color: #666;
+}
+
+.slot-chip.active {
+  background-color: #4CAF50;
+  color: white;
+}
+
+.slot-empty {
+  font-size: 26rpx;
+  color: #999;
+  padding: 10rpx 0;
+}
+
 .section {
   background-color: #fff;
   margin: 0 20rpx 20rpx;
@@ -441,7 +513,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.1);
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.1);
 }
 
 .desk-label {

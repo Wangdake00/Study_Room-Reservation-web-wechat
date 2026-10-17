@@ -2,6 +2,7 @@
   <div class="reservation-manage">
     <div class="header">
       <h1 class="page-title">预约管理</h1>
+      <button @click="handleCleanup" class="cleanup-btn">清理过期预约</button>
     </div>
 
     <div class="table-container">
@@ -9,12 +10,14 @@
         <thead>
           <tr>
             <th>ID</th>
-            <th>用户名</th>
+            <th>学号</th>
+            <th>姓名</th>
             <th>自习室</th>
             <th>座位号</th>
             <th>预约日期</th>
             <th>时间段</th>
             <th>状态</th>
+            <th>签到截止</th>
             <th>签到时间</th>
             <th>签退时间</th>
             <th>操作</th>
@@ -24,15 +27,17 @@
           <tr v-for="res in reservations" :key="res.id">
             <td>{{ res.id }}</td>
             <td>{{ res.username }}</td>
+            <td>{{ res.realName || '-' }}</td>
             <td>{{ res.roomName }}</td>
             <td>{{ res.seatNumber }}</td>
             <td>{{ res.date }}</td>
-            <td>{{ res.time }}</td>
+            <td>{{ res.timeRange || '-' }}</td>
             <td>
               <span :class="['status-tag', res.status]">
                 {{ getStatusText(res.status) }}
               </span>
             </td>
+            <td>{{ formatDateTime(res.checkinDeadline) }}</td>
             <td>{{ formatDateTime(res.checkInTime) }}</td>
             <td>{{ formatDateTime(res.checkOutTime) }}</td>
             <td>
@@ -76,12 +81,23 @@ export default {
         alert(err.message || '删除失败')
       }
     },
+    async handleCleanup() {
+      if (!confirm('确定要清理过期预约吗？')) return
+      try {
+        const res = await reservation.cleanup()
+        const count = typeof res.data === 'number' ? res.data : (res.data && res.data.count) || 0
+        alert(`清理完成，共处理 ${count} 条过期预约`)
+        this.loadReservations()
+      } catch (err) {
+        alert(err.message || '清理失败')
+      }
+    },
     getStatusText(status) {
       const statusMap = {
-        'confirmed': '已确认',
-        'checkedin': '已签到',
-        'completed': '已完成',
-        'cancelled': '已取消'
+        'confirmed': '待签到',
+        'checked_in': '已签到',
+        'cancelled': '已取消',
+        'violated': '已违规'
       }
       return statusMap[status] || status
     },
@@ -111,6 +127,20 @@ export default {
   color: #333;
 }
 
+.cleanup-btn {
+  padding: 10px 20px;
+  background: #f39c12;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.cleanup-btn:hover {
+  background: #e67e22;
+}
+
 .table-container {
   background: white;
   border-radius: 10px;
@@ -121,7 +151,7 @@ export default {
 .table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 1000px;
+  min-width: 1100px;
 }
 
 .table th,
@@ -149,21 +179,21 @@ export default {
 }
 
 .status-tag.confirmed {
-  background: #3498db;
+  background: #f39c12;
   color: white;
 }
 
-.status-tag.checkedin {
+.status-tag.checked_in {
   background: #2ecc71;
   color: white;
 }
 
-.status-tag.completed {
+.status-tag.cancelled {
   background: #95a5a6;
   color: white;
 }
 
-.status-tag.cancelled {
+.status-tag.violated {
   background: #e74c3c;
   color: white;
 }

@@ -3,46 +3,19 @@
     <view class="form-card">
       <text class="system-title">自习室预约</text>
       
-      <view v-if="activeTab === 0" class="form-content">
+      <view class="form-content">
         <input 
           class="form-input" 
           v-model="loginForm.username" 
-          placeholder="登录账号"
+          placeholder="请输入学号"
         />
         <input 
           class="form-input" 
           v-model="loginForm.password" 
           type="password"
-          placeholder="登录密码"
+          placeholder="请输入密码"
         />
-        <view class="register-link" @click="activeTab = 1">
-          <text>还没有账号？立即注册</text>
-        </view>
         <button class="submit-btn" @click="doLogin">登录</button>
-      </view>
-
-      <view v-if="activeTab === 1" class="form-content">
-        <input 
-          class="form-input" 
-          v-model="registerForm.username" 
-          placeholder="设置账号"
-        />
-        <input 
-          class="form-input" 
-          v-model="registerForm.password" 
-          type="password"
-          placeholder="设置密码"
-        />
-        <input 
-          class="form-input" 
-          v-model="registerForm.confirmPassword" 
-          type="password"
-          placeholder="确认密码"
-        />
-        <view class="register-link" @click="activeTab = 0">
-          <text>已有账号？立即登录</text>
-        </view>
-        <button class="submit-btn" @click="doRegister">注册</button>
       </view>
     </view>
   </view>
@@ -55,15 +28,9 @@ export default {
   name: 'Login',
   data() {
     return {
-      activeTab: 0,
       loginForm: {
         username: '',
         password: ''
-      },
-      registerForm: {
-        username: '',
-        password: '',
-        confirmPassword: ''
       }
     }
   },
@@ -78,7 +45,7 @@ export default {
     async doLogin() {
       if (!this.loginForm.username || !this.loginForm.password) {
         uni.showToast({
-          title: '请输入账号和密码',
+          title: '请输入学号和密码',
           icon: 'none'
         })
         return
@@ -102,46 +69,6 @@ export default {
         console.error('登录失败:', err)
         uni.showToast({
           title: err?.message || '登录失败',
-          icon: 'none',
-          duration: 2500
-        })
-      }
-    },
-    async doRegister() {
-      if (!this.registerForm.username || !this.registerForm.password || !this.registerForm.confirmPassword) {
-        uni.showToast({
-          title: '请填写完整信息',
-          icon: 'none'
-        })
-        return
-      }
-      
-      if (this.registerForm.password !== this.registerForm.confirmPassword) {
-        uni.showToast({
-          title: '两次输入的密码不一致',
-          icon: 'none'
-        })
-        return
-      }
-      
-      try {
-        uni.showLoading({ title: '注册中...' })
-        await api.user.register({
-          username: this.registerForm.username,
-          password: this.registerForm.password
-        })
-        uni.hideLoading()
-        uni.showToast({
-          title: '注册成功，请登录',
-          icon: 'success'
-        })
-        this.activeTab = 0
-        this.loginForm.username = this.registerForm.username
-      } catch (err) {
-        uni.hideLoading()
-        console.error('注册失败:', err)
-        uni.showToast({
-          title: err?.message || '注册失败',
           icon: 'none',
           duration: 2500
         })
@@ -198,13 +125,6 @@ export default {
   border-radius: 8rpx;
   padding: 25rpx 30rpx;
   font-size: 30rpx;
-}
-
-.register-link {
-  text-align: center;
-  font-size: 26rpx;
-  color: #666;
-  margin-top: 10rpx;
 }
 
 .submit-btn {
