@@ -8,7 +8,7 @@ const request = axios.create({
 request.interceptors.request.use(
   config => {
     const token = localStorage.getItem('adminToken')
-    if (token) {
+    if (token && !config.url.includes('/login')) {
       config.headers.token = token
     }
     return config

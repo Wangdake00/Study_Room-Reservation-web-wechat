@@ -23,7 +23,7 @@
           <view class="time">{{ formatTime(record.createdAt) }}</view>
         </view>
         <view :class="['record-right', record.type === 'EARN' ? 'positive' : 'negative']">
-          {{ record.type === 'EARN' ? '+' : '' }}{{ record.points }}
+          {{ record.type === 'EARN' ? '+' : '-' }}{{ Math.abs(record.points) }}
         </view>
       </view>
     </view>

@@ -5,6 +5,7 @@ import UserManage from '../views/UserManage.vue'
 import SeatManage from '../views/SeatManage.vue'
 import ReservationManage from '../views/ReservationManage.vue'
 import RoomManage from '../views/RoomManage.vue'
+import PointManage from '../views/PointManage.vue'
 import Layout from '../views/Layout.vue'
 
 const routes = [
@@ -42,6 +43,11 @@ const routes = [
         path: 'rooms',
         name: 'RoomManage',
         component: RoomManage
+      },
+      {
+        path: 'points',
+        name: 'PointManage',
+        component: PointManage
       }
     ]
   }
@@ -54,9 +60,11 @@ const router = createRouter({
 
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('adminToken')
-  if (to.path !== '/login' && !token) {
+  const role = localStorage.getItem('adminRole')
+  
+  if (to.path !== '/login' && (!token || role !== 'ADMIN')) {
     next('/login')
-  } else if (to.path === '/login' && token) {
+  } else if (to.path === '/login' && token && role === 'ADMIN') {
     next('/dashboard')
   } else {
     next()

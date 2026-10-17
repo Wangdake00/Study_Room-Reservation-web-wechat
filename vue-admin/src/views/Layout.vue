@@ -20,6 +20,9 @@
         <router-link to="/reservations" class="nav-item">
           <span>预约管理</span>
         </router-link>
+        <router-link to="/points" class="nav-item">
+          <span>积分管理</span>
+        </router-link>
       </nav>
     </aside>
     <div class="main">
@@ -54,7 +57,8 @@ export default {
         'UserManage': '用户管理',
         'SeatManage': '座位管理',
         'ReservationManage': '预约管理',
-        'RoomManage': '自习室管理'
+        'RoomManage': '自习室管理',
+        'PointManage': '积分管理'
       }
       return routeMap[this.$route.name] || ''
     }
@@ -63,6 +67,7 @@ export default {
     handleLogout() {
       localStorage.removeItem('adminToken')
       localStorage.removeItem('adminUsername')
+      localStorage.removeItem('adminRole')
       this.$router.push('/login')
     }
   }

@@ -86,8 +86,9 @@ export default {
       
       try {
         uni.showLoading({ title: '登录中...' })
-        const token = await api.user.login(this.loginForm)
-        uni.setStorageSync('token', token)
+        const loginResult = await api.user.login(this.loginForm)
+        uni.setStorageSync('token', loginResult.token)
+        uni.setStorageSync('username', loginResult.username)
         uni.hideLoading()
         uni.showToast({
           title: '登录成功',

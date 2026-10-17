@@ -62,18 +62,6 @@
         </view>
       </view>
       
-      <view class="user-info" v-if="userInfo">
-        <view class="info-row">
-          <text class="info-label">当前积分:</text>
-          <text class="info-value" :class="{ 'negative': userInfo.points < 0 }">
-            {{ userInfo.points }} 分
-          </text>
-        </view>
-        <view class="info-row" v-if="userInfo.points < 0">
-          <text class="warning">积分不足，无法预约！</text>
-        </view>
-      </view>
-      
       <button 
         form-type="submit" 
         class="submit-btn"
@@ -131,16 +119,29 @@ export default {
   },
   computed: {
     canSubmit() {
-      return this.selectedRoom.id && 
+      const result = this.selectedRoom.id && 
              this.selectedDate && 
              this.selectedSeat && 
              this.userInfo.points >= 0 &&
              this.timeSlots.some(slot => slot.selected)
+      console.log('canSubmit检查:', {
+        hasRoom: !!this.selectedRoom.id,
+        hasDate: !!this.selectedDate,
+        hasSeat: !!this.selectedSeat,
+        hasPoints: this.userInfo.points >= 0,
+        points: this.userInfo.points,
+        hasTime: this.timeSlots.some(slot => slot.selected),
+        result
+      })
+      return result
     }
   },
   onLoad() {
     this.loadUserInfo()
     this.initTimeSlots()
+  },
+  onShow() {
+    this.loadUserInfo()
   },
   methods: {
     switchToBook() {
@@ -188,10 +189,12 @@ export default {
       
       if (!isToday) return
       
-      const currentHour = now.getHours()
+      const currentMinutes = now.getHours() * 60 + now.getMinutes()
       this.timeSlots.forEach(slot => {
-        const slotStartHour = parseInt(slot.start.split(':')[0])
-        if (slotStartHour < currentHour) {
+        const slotEndMinutes = parseInt(slot.end.split(':')[0]) * 60 + parseInt(slot.end.split(':')[1])
+        
+        const minutesDiff = slotEndMinutes - currentMinutes
+        if (minutesDiff <= 30) {
           slot.available = false
         }
       })
@@ -260,12 +263,13 @@ export default {
       this.selectedSeat = seat
     },
     loadUserInfo() {
-      api.user.getInfo().then(res => {
-        if (res) {
-          this.userInfo = res
-        }
-      }).catch(() => {
-        this.userInfo = { points: 10 }
+      api.user.getPoints().then(res => {
+        console.log('获取积分响应:', res, '类型:', typeof res)
+        this.userInfo.points = Number(res)
+        console.log('设置后userInfo.points:', this.userInfo.points)
+      }).catch((err) => {
+        console.error('获取积分失败:', err)
+        this.userInfo.points = 10
       })
     },
     submitForm() {
@@ -298,6 +302,7 @@ export default {
           title: '预约成功',
           icon: 'success'
         })
+        await this.loadUserInfo()
         await new Promise(r => setTimeout(r, 500))
         if (this.selectedRoom.id && this.selectedDate) {
           await this.loadBookedSeats()
@@ -411,44 +416,6 @@ export default {
   background-color: #2196F3;
   color: white;
   border-color: #1976D2;
-}
-
-.user-info {
-  background-color: #fff;
-  border-radius: 12rpx;
-  padding: 20rpx;
-  margin-bottom: 20rpx;
-}
-
-.info-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10rpx;
-}
-
-.info-row:last-child {
-  margin-bottom: 0;
-}
-
-.info-label {
-  font-size: 28rpx;
-  color: #666;
-}
-
-.info-value {
-  font-size: 32rpx;
-  font-weight: bold;
-  color: #4CAF50;
-}
-
-.info-value.negative {
-  color: #f44336;
-}
-
-.warning {
-  font-size: 26rpx;
-  color: #f44336;
 }
 
 .submit-btn {

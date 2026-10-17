@@ -53,11 +53,33 @@ export default {
       this.loading = true
       this.error = ''
       try {
-        const res = await admin.login(this.form.username, this.form.password)
-        localStorage.setItem('adminToken', res.data)
-        localStorage.setItem('adminUsername', this.form.username)
+        localStorage.removeItem('adminToken')
+        localStorage.removeItem('adminUsername')
+        localStorage.removeItem('adminRole')
+        
+        const response = await admin.login(this.form.username, this.form.password)
+        console.log('Full login response:', response)
+        console.log('Response data:', response.data)
+        
+        const loginData = response.data
+        if (!loginData) {
+          this.error = '登录响应数据为空'
+          return
+        }
+        
+        console.log('User role:', loginData.role)
+        
+        if (!loginData.role || loginData.role.toUpperCase() !== 'ADMIN') {
+          this.error = `只有管理员才能登录后台管理系统`
+          return
+        }
+        
+        localStorage.setItem('adminToken', loginData.token)
+        localStorage.setItem('adminUsername', loginData.username)
+        localStorage.setItem('adminRole', loginData.role)
         this.$router.push('/dashboard')
       } catch (err) {
+        console.error('Login error:', err.response || err)
         this.error = err.message || '登录失败，请检查用户名和密码'
       } finally {
         this.loading = false

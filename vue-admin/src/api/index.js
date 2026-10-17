@@ -62,3 +62,12 @@ export const room = {
     return request.delete(`/admin/rooms/${id}`)
   }
 }
+
+export const pointRecord = {
+  list() {
+    return request.get('/admin/point-records')
+  },
+  delete(id) {
+    return request.delete(`/admin/point-records/${id}`)
+  }
+}
