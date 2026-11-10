@@ -31,6 +31,10 @@ import java.util.stream.Collectors;
  * 预约模块控制器
  * 核心功能：时段预约（FR-03）、每日限额（FR-10）、时段冲突拦截（FR-15）、
  * 扫码签到（FR-06）、取消预约（FR-04）、清空过期预约（FR-12）
+ *
+ * 【AI 辅助编程标注】本模块核心方法 create / checkin / resolveSeat 由 AI 辅助生成草稿，
+ * 提示词迭代 4 轮（签到 3 轮），人工评审修改 6 处，评审人：章佳琦。
+ * 详见《实验12 AI辅助编程实验报告》。
  */
 @RestController
 @RequestMapping("/api/reservation")
@@ -207,7 +211,7 @@ public class ReservationController {
         reservation.setSeat(seat);
         reservation.setSlot(slot);
         reservation.setDate(date);
-        reservation.setTimeRange(slot.getSlotName() + " " + slot.getStartTime() + "-" + slot.getEndTime());
+        reservation.setTimeRange(slot.getSlotName());
         reservation.setStatus("confirmed");
         int graceMinutes = configInt("checkin_deadline_minutes", 15);
         reservation.setCheckinDeadline(date.atTime(slot.getStartTime()).plusMinutes(graceMinutes));
@@ -332,6 +336,39 @@ public class ReservationController {
 
         reservation.setStatus("checked_in");
         reservation.setCheckInTime(now);
+        reservationRepository.save(reservation);
+        return Result.success(convertToDTO(reservation));
+    }
+
+    /**
+     * 学生主动签退：已签到状态的预约可主动签退，记录签退时间并释放座位
+     * 状态流转：checked_in → checked_out
+     */
+    @PostMapping("/{id}/checkout")
+    public Result<ReservationDTO> checkout(@PathVariable Long id, HttpServletRequest httpRequest) {
+        Optional<User> userOpt = currentUser(httpRequest);
+        if (userOpt.isEmpty()) {
+            return Result.error("用户不存在");
+        }
+        User user = userOpt.get();
+
+        Optional<Reservation> opt = reservationRepository.findById(id);
+        if (opt.isEmpty()) {
+            return Result.error("预约不存在");
+        }
+        Reservation reservation = opt.get();
+
+        // 越权校验：只能签退自己的预约
+        if (!reservation.getUser().getId().equals(user.getId())) {
+            return Result.error("无权操作他人的预约");
+        }
+        // 状态校验：仅已签到可签退
+        if (!"checked_in".equals(reservation.getStatus())) {
+            return Result.error("仅已签到的预约可签退");
+        }
+
+        reservation.setStatus("checked_out");
+        reservation.setCheckOutTime(LocalDateTime.now());
         reservationRepository.save(reservation);
         return Result.success(convertToDTO(reservation));
     }

@@ -5,34 +5,37 @@
         <view class="avatar">
           <text class="avatar-text">{{ avatarText }}</text>
         </view>
-        <text class="username">{{ realName || username || '用户' }}</text>
-        <text class="user-sub">{{ username }} · {{ roleText }}</text>
+        <view class="user-meta">
+          <text class="username">{{ realName || username || '用户' }}</text>
+          <text class="user-sub">{{ username }} · {{ roleText }}</text>
+        </view>
       </view>
       
       <view class="restrict-banner" v-if="restricted">
-        <text class="restrict-text">⚠️ 违规限制预约中，至 {{ restrictUntilText }}</text>
+        <text class="restrict-text">违规限制预约中，至 {{ restrictUntilText }}</text>
       </view>
       
       <view class="menu-list">
+        <view class="menu-item" @click="goScanCheckin">
+          <text class="menu-name">扫码签到</text>
+          <view class="menu-arrow"></view>
+        </view>
         <view class="menu-item" @click="goMyReservations">
-          <text class="menu-icon">📚</text>
           <text class="menu-name">我的预约</text>
-          <text class="menu-arrow">›</text>
+          <view class="menu-arrow"></view>
         </view>
         <view class="menu-item" @click="goNotifications">
-          <text class="menu-icon">🔔</text>
           <text class="menu-name">消息中心</text>
           <view class="menu-right">
             <view class="unread-badge" v-if="unreadCount > 0">
               <text class="unread-text">{{ unreadCount > 99 ? '99+' : unreadCount }}</text>
             </view>
-            <text class="menu-arrow">›</text>
+            <view class="menu-arrow"></view>
           </view>
         </view>
         <view class="menu-item" @click="goMyViolations">
-          <text class="menu-icon">⚠️</text>
           <text class="menu-name">我的违规</text>
-          <text class="menu-arrow">›</text>
+          <view class="menu-arrow"></view>
         </view>
       </view>
       
@@ -47,12 +50,14 @@
         @click="switchToBook"
       >
         <text class="tab-text">预约座位</text>
+        <view class="tab-dot"></view>
       </view>
       <view 
         class="tab-item active"
         @click="switchToUser"
       >
         <text class="tab-text">我的</text>
+        <view class="tab-dot"></view>
       </view>
     </view>
   </view>
@@ -131,6 +136,11 @@ export default {
         this.unreadCount = 0
       })
     },
+    goScanCheckin() {
+      uni.navigateTo({
+        url: '/pages/scan-checkin/scan-checkin'
+      })
+    },
     goMyReservations() {
       uni.navigateTo({
         url: '/pages/my-reservations/my-reservations'
@@ -169,105 +179,110 @@ export default {
 <style scoped>
 .user-page {
   min-height: 100vh;
-  background-color: #f5f5f5;
+  background-color: #f6f8fb;
   display: flex;
   flex-direction: column;
 }
 
 .content-wrapper {
   flex: 1;
-  padding-bottom: 140rpx;
+  padding: 24rpx 0 160rpx;
 }
 
 .user-header {
-  background: linear-gradient(135deg, #64b5f6, #1976d2);
-  padding: 60rpx 40rpx 60rpx;
   display: flex;
-  flex-direction: column;
   align-items: center;
+  margin: 0 24rpx 24rpx;
+  padding: 36rpx 32rpx;
+  background-color: #ffffff;
+  border: 1rpx solid #ecf0f5;
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 30rpx rgba(31, 41, 55, 0.04);
 }
 
 .avatar {
-  width: 140rpx;
-  height: 140rpx;
+  width: 96rpx;
+  height: 96rpx;
+  margin-right: 24rpx;
   border-radius: 50%;
-  background-color: rgba(255,255,255,0.3);
+  background-color: #eaf0ff;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 20rpx;
 }
 
 .avatar-text {
-  font-size: 60rpx;
-  color: white;
-  font-weight: bold;
+  font-size: 40rpx;
+  font-weight: 600;
+  color: #2f6bff;
+}
+
+.user-meta {
+  flex: 1;
 }
 
 .username {
-  font-size: 34rpx;
-  color: white;
-  font-weight: 500;
-  margin-bottom: 10rpx;
+  display: block;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1e2633;
 }
 
 .user-sub {
-  font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.85);
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #8b95a5;
 }
 
 .restrict-banner {
-  margin: 20rpx;
-  background-color: #ffebee;
-  border: 1rpx solid #f44336;
-  border-radius: 12rpx;
-  padding: 20rpx 25rpx;
+  margin: 0 24rpx 24rpx;
+  background-color: #fef3f2;
+  border: 1rpx solid #fee4e2;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
 }
 
 .restrict-text {
-  font-size: 26rpx;
-  color: #c62828;
+  font-size: 24rpx;
+  color: #d92d20;
 }
 
 .menu-list {
-  margin: 20rpx;
-  background-color: #fff;
-  border-radius: 12rpx;
+  margin: 0 24rpx 24rpx;
+  background-color: #ffffff;
+  border: 1rpx solid #ecf0f5;
+  border-radius: 24rpx;
   overflow: hidden;
 }
 
 .menu-item {
   display: flex;
   align-items: center;
-  padding: 30rpx 25rpx;
-  border-bottom: 1rpx solid #f0f0f0;
+  padding: 28rpx;
+  border-bottom: 1rpx solid #f2f4f7;
 }
 
 .menu-item:last-child {
   border-bottom: none;
 }
 
-.menu-icon {
-  font-size: 36rpx;
-  margin-right: 20rpx;
-}
-
 .menu-name {
   flex: 1;
   font-size: 28rpx;
-  color: #333;
+  color: #1e2633;
 }
 
 .menu-right {
   display: flex;
   align-items: center;
-  gap: 10rpx;
 }
 
 .unread-badge {
   min-width: 34rpx;
   height: 34rpx;
-  background-color: #f44336;
+  margin-right: 12rpx;
+  background-color: #f04438;
   border-radius: 17rpx;
   display: flex;
   align-items: center;
@@ -276,25 +291,41 @@ export default {
 }
 
 .unread-text {
-  font-size: 22rpx;
-  color: #fff;
+  font-size: 20rpx;
+  color: #ffffff;
 }
 
 .menu-arrow {
-  font-size: 36rpx;
-  color: #ccc;
+  width: 14rpx;
+  height: 14rpx;
+  margin-right: 6rpx;
+  border-top: 3rpx solid #c3cad6;
+  border-right: 3rpx solid #c3cad6;
+  transform: rotate(45deg);
 }
 
 .logout-area {
-  padding: 40rpx 30rpx;
+  padding: 4rpx 24rpx 40rpx;
 }
 
 .logout-btn {
   width: 100%;
-  background-color: #f44336;
-  color: white;
-  border-radius: 50rpx;
+  height: 92rpx;
+  line-height: 92rpx;
+  background-color: #ffffff;
+  color: #d92d20;
+  font-size: 28rpx;
+  font-weight: 500;
+  border: 1rpx solid #fee4e2;
+  border-radius: 16rpx;
+}
+
+.logout-btn::after {
   border: none;
+}
+
+.logout-btn:active {
+  background-color: #fef3f2;
 }
 
 .custom-tab-bar {
@@ -302,11 +333,11 @@ export default {
   bottom: 0;
   left: 0;
   right: 0;
-  background-color: white;
+  background-color: #ffffff;
+  border-top: 1rpx solid #eef1f5;
   display: flex;
-  box-shadow: 0 -2rpx 10rpx rgba(0,0,0,0.1);
-  padding: 15rpx 0;
-  padding-bottom: calc(15rpx + env(safe-area-inset-bottom));
+  padding: 14rpx 0;
+  padding-bottom: calc(14rpx + env(safe-area-inset-bottom));
   z-index: 999;
 }
 
@@ -319,13 +350,25 @@ export default {
 }
 
 .tab-text {
-  font-size: 28rpx;
-  color: #999;
-  padding: 10rpx 0;
+  font-size: 26rpx;
+  color: #98a2b3;
+  padding: 6rpx 0;
 }
 
 .tab-item.active .tab-text {
-  color: #4CAF50;
-  font-weight: 500;
+  color: #2f6bff;
+  font-weight: 600;
+}
+
+.tab-dot {
+  width: 8rpx;
+  height: 8rpx;
+  margin-top: 4rpx;
+  border-radius: 50%;
+  background-color: transparent;
+}
+
+.tab-item.active .tab-dot {
+  background-color: #2f6bff;
 }
 </style>

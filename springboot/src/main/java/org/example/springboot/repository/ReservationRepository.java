@@ -18,6 +18,9 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     List<Reservation> findByUserOrderByCreatedAtDesc(User user);
 
+    /** 按状态查询预约（自动签退用） */
+    List<Reservation> findByStatus(String status);
+
     List<Reservation> findByRoomAndDate(Room room, LocalDate date);
 
     /** 指定房间指定日期的活跃预约（待签到/已签到），用于座位占用展示 */

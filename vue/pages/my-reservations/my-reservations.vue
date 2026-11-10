@@ -1,9 +1,5 @@
 <template>
   <view class="reservations-page">
-    <view class="page-header">
-      <text class="page-title">我的预约</text>
-    </view>
-    
     <view class="tabs">
       <view 
         v-for="(tab, index) in tabs" 
@@ -30,20 +26,20 @@
         
         <view class="reservation-body">
           <view class="info-row">
-            <text class="info-icon">📅</text>
-            <text>{{ reservation.date }}</text>
+            <text class="info-label">日期</text>
+            <text class="info-value">{{ reservation.date }}</text>
           </view>
           <view class="info-row">
-            <text class="info-icon">🕐</text>
-            <text>{{ reservation.timeRange }}</text>
+            <text class="info-label">时段</text>
+            <text class="info-value">{{ reservation.timeRange }}</text>
           </view>
           <view class="info-row">
-            <text class="info-icon">💺</text>
-            <text>座位号: {{ reservation.seatNumber }}</text>
+            <text class="info-label">座位</text>
+            <text class="info-value">{{ reservation.seatNumber }} 号</text>
           </view>
           <view class="info-row" v-if="reservation.checkinDeadline">
-            <text class="info-icon">⏰</text>
-            <text>签到截止: {{ formatDeadline(reservation.checkinDeadline) }}</text>
+            <text class="info-label">签到截止</text>
+            <text class="info-value">{{ formatDeadline(reservation.checkinDeadline) }}</text>
           </view>
         </view>
         
@@ -62,11 +58,17 @@
           >
             取消预约
           </button>
+          <button 
+            v-if="reservation.status === 'checked_in'"
+            @click="checkoutReservation(reservation)"
+            class="action-btn checkout"
+          >
+            签退
+          </button>
         </view>
       </view>
       
       <view class="empty-state" v-if="filteredReservations.length === 0">
-        <text class="empty-icon">📚</text>
         <text class="empty-text">暂无预约记录</text>
       </view>
     </view>
@@ -81,8 +83,8 @@ export default {
   data() {
     return {
       activeTab: 0,
-      tabs: ['全部', '待签到', '已签到', '已取消', '已违规'],
-      tabStatuses: ['', 'confirmed', 'checked_in', 'cancelled', 'violated'],
+      tabs: ['全部', '待签到', '已签到', '已签退', '已取消', '已违规'],
+      tabStatuses: ['', 'confirmed', 'checked_in', 'checked_out', 'cancelled', 'violated'],
       reservations: [],
       todayStr: this.getToday()
     }
@@ -122,10 +124,15 @@ export default {
     formatDeadline(dt) {
       if (!dt) return ''
       const s = String(dt)
-      if (s.indexOf(' ') > -1) {
-        return s.split(' ')[1].substring(0, 5)
+      let timePart = ''
+      if (s.indexOf('T') > -1) {
+        timePart = s.split('T')[1]
+      } else if (s.indexOf(' ') > -1) {
+        timePart = s.split(' ')[1]
+      } else {
+        return s.substring(0, 5)
       }
-      return s.substring(0, 5)
+      return timePart.substring(0, 5)
     },
     getStatusClass(status) {
       switch (status) {
@@ -133,6 +140,8 @@ export default {
           return 'pending'
         case 'checked_in':
           return 'ongoing'
+        case 'checked_out':
+          return 'done'
         case 'cancelled':
           return 'canceled'
         case 'violated':
@@ -147,6 +156,8 @@ export default {
           return '待签到'
         case 'checked_in':
           return '已签到'
+        case 'checked_out':
+          return '已签退'
         case 'cancelled':
           return '已取消'
         case 'violated':
@@ -180,47 +191,58 @@ export default {
           }
         }
       })
+    },
+    checkoutReservation(reservation) {
+      uni.showModal({
+        title: '确认签退',
+        content: '签退后座位将被释放，确定要签退吗？',
+        success: async (res) => {
+          if (res.confirm) {
+            try {
+              await api.reservation.checkout(reservation.id)
+              uni.showToast({ title: '签退成功', icon: 'success' })
+              await this.loadReservations()
+            } catch (err) {
+              console.error('签退失败:', err)
+              uni.showToast({
+                title: err?.message || '签退失败',
+                icon: 'none'
+              })
+            }
+          }
+        }
+      })
     }
   }
 }
 </script>
 
-<style>
+<style scoped>
 .reservations-page {
   min-height: 100vh;
-  background-color: #f5f5f5;
-  padding-bottom: 100rpx;
-}
-
-.page-header {
-  padding: 20rpx;
-  background-color: #fff;
-}
-
-.page-title {
-  font-size: 36rpx;
-  font-weight: bold;
-  color: #333;
+  background-color: #f6f8fb;
+  padding-bottom: 40rpx;
 }
 
 .tabs {
   display: flex;
-  background-color: #fff;
-  border-bottom: 2rpx solid #eee;
+  background-color: #ffffff;
+  border-bottom: 1rpx solid #eef1f5;
+  padding: 0 8rpx;
 }
 
 .tab {
   flex: 1;
   text-align: center;
-  padding: 25rpx 0;
-  font-size: 26rpx;
-  color: #666;
+  padding: 26rpx 0;
+  font-size: 24rpx;
+  color: #8b95a5;
   position: relative;
 }
 
 .tab.active {
-  color: #4CAF50;
-  font-weight: bold;
+  color: #2f6bff;
+  font-weight: 600;
 }
 
 .tab.active::after {
@@ -229,10 +251,10 @@ export default {
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 60rpx;
-  height: 4rpx;
-  background-color: #4CAF50;
-  border-radius: 2rpx;
+  width: 36rpx;
+  height: 6rpx;
+  background-color: #2f6bff;
+  border-radius: 3rpx;
 }
 
 .reservation-list {
@@ -240,109 +262,127 @@ export default {
 }
 
 .reservation-item {
-  background-color: #fff;
-  border-radius: 12rpx;
-  padding: 25rpx;
+  background-color: #ffffff;
+  border: 1rpx solid #ecf0f5;
+  border-radius: 24rpx;
+  padding: 28rpx;
   margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.05);
+  box-shadow: 0 8rpx 30rpx rgba(31, 41, 55, 0.04);
 }
 
 .reservation-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding-bottom: 20rpx;
   margin-bottom: 20rpx;
-  padding-bottom: 15rpx;
-  border-bottom: 1rpx solid #f0f0f0;
+  border-bottom: 1rpx solid #f2f4f7;
 }
 
 .room-name {
-  font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1e2633;
 }
 
 .status {
-  font-size: 24rpx;
+  font-size: 22rpx;
   padding: 6rpx 16rpx;
   border-radius: 20rpx;
 }
 
 .status.pending {
-  background-color: #fff3e0;
-  color: #ff9800;
+  background-color: #fff6e8;
+  color: #d98e2b;
 }
 
 .status.ongoing {
-  background-color: #e3f2fd;
-  color: #1976D2;
+  background-color: #eaf0ff;
+  color: #2f6bff;
+}
+
+.status.done {
+  background-color: #ecfdf3;
+  color: #12b76a;
 }
 
 .status.canceled {
-  background-color: #fafafa;
-  color: #999;
+  background-color: #f2f4f7;
+  color: #98a2b3;
 }
 
 .status.violated {
-  background-color: #ffebee;
-  color: #c62828;
+  background-color: #fef3f2;
+  color: #d92d20;
 }
 
 .reservation-body {
-  margin-bottom: 20rpx;
+  margin-bottom: 24rpx;
 }
 
 .info-row {
   display: flex;
   align-items: center;
-  gap: 10rpx;
-  padding: 10rpx 0;
+  padding: 7rpx 0;
   font-size: 26rpx;
-  color: #666;
 }
 
-.info-icon {
-  font-size: 28rpx;
+.info-label {
+  width: 130rpx;
+  font-size: 24rpx;
+  color: #8b95a5;
+}
+
+.info-value {
+  flex: 1;
+  color: #1e2633;
 }
 
 .action-buttons {
   display: flex;
-  gap: 15rpx;
 }
 
 .action-btn {
   flex: 1;
-  height: 70rpx;
-  line-height: 70rpx;
+  margin: 0;
+  height: 72rpx;
+  line-height: 72rpx;
   font-size: 26rpx;
-  border-radius: 8rpx;
+  border-radius: 12rpx;
+  border: none;
+}
+
+.action-btn::after {
+  border: none;
+}
+
+.action-btn + .action-btn {
+  margin-left: 16rpx;
 }
 
 .action-btn.checkin {
-  background-color: #4CAF50;
-  color: white;
+  background-color: #2f6bff;
+  color: #ffffff;
 }
 
 .action-btn.cancel {
-  background-color: #f5f5f5;
-  color: #666;
+  background-color: #ffffff;
+  color: #5c6678;
+  border: 1rpx solid #e3e9f2;
+}
+
+.action-btn.checkout {
+  background-color: #12b76a;
+  color: #ffffff;
 }
 
 .empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 100rpx 0;
-}
-
-.empty-icon {
-  font-size: 80rpx;
-  margin-bottom: 20rpx;
+  padding: 120rpx 0;
+  text-align: center;
 }
 
 .empty-text {
-  font-size: 28rpx;
-  color: #999;
+  font-size: 26rpx;
+  color: #9aa4b2;
 }
 </style>

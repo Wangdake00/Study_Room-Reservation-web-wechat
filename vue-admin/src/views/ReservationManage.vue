@@ -96,6 +96,7 @@ export default {
       const statusMap = {
         'confirmed': '待签到',
         'checked_in': '已签到',
+        'checked_out': '已签退',
         'cancelled': '已取消',
         'violated': '已违规'
       }
@@ -185,6 +186,11 @@ export default {
 
 .status-tag.checked_in {
   background: #2ecc71;
+  color: white;
+}
+
+.status-tag.checked_out {
+  background: #16a085;
   color: white;
 }
 

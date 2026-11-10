@@ -26,10 +26,17 @@ public class ScheduledTasks {
         cleanupService.markOverdueViolations();
     }
 
+    /** 每分钟：时段结束后自动签退，释放座位（学生未主动签退时兜底） */
+    @Scheduled(fixedRate = 60000)
+    public void autoCheckoutTask() {
+        cleanupService.autoCheckoutExpired();
+    }
+
     /** FR-12 每日 23:30 兜底清理（终态校验与座位释放兜底） */
     @Scheduled(cron = "0 30 23 * * ?")
     public void nightlyCleanup() {
         cleanupService.markOverdueViolations();
         cleanupService.sendCheckinReminders();
+        cleanupService.autoCheckoutExpired();
     }
 }

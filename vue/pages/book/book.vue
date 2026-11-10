@@ -2,11 +2,19 @@
   <view class="book-page">
     <view class="content-wrapper">
       <view class="page-header">
-        <text class="page-title">预约座位</text>
-        <view class="msg-entry" @click="goNotifications">
-          <text class="msg-icon">🔔</text>
-          <view v-if="unreadCount > 0" class="msg-badge">
-            <text class="msg-badge-text">{{ unreadCount > 99 ? '99+' : unreadCount }}</text>
+        <view class="greeting">
+          <text class="greeting-title">找到你的座位</text>
+          <text class="greeting-sub">选择自习室、日期与时段</text>
+        </view>
+        <view class="header-actions">
+          <view class="scan-entry" @click="goScan">
+            <view class="scan-icon"></view>
+          </view>
+          <view class="msg-entry" @click="goNotifications">
+            <view class="bell-icon"></view>
+            <view v-if="unreadCount > 0" class="msg-badge">
+              <text class="msg-badge-text">{{ unreadCount > 99 ? '99+' : unreadCount }}</text>
+            </view>
           </view>
         </view>
       </view>
@@ -15,8 +23,9 @@
         <view class="form-item">
           <text class="label">选择自习室</text>
           <picker mode="selector" :range="rooms" range-key="name" @change="onRoomChange">
-            <view class="picker">
-              {{ selectedRoom.name || '请选择自习室' }}
+            <view :class="['picker', selectedRoom.name ? 'has-value' : '']">
+              <text class="picker-text">{{ selectedRoom.name || '请选择自习室' }}</text>
+              <view class="picker-chevron"></view>
             </view>
           </picker>
         </view>
@@ -24,8 +33,9 @@
         <view class="form-item">
           <text class="label">预约日期</text>
           <picker mode="date" :start="today" :end="maxDate" @change="onDateChange">
-            <view class="picker">
-              {{ selectedDate || '请选择日期' }}
+            <view :class="['picker', selectedDate ? 'has-value' : '']">
+              <text class="picker-text">{{ selectedDate || '请选择日期' }}</text>
+              <view class="picker-chevron"></view>
             </view>
           </picker>
         </view>
@@ -36,7 +46,7 @@
             <view v-for="slot in timeSlots" :key="slot.id"
               :class="['time-slot', slot.available ? 'available' : 'booked', slot.id === selectedSlotId ? 'selected' : '']"
               @click="selectSlot(slot)">
-              {{ slot.slotName }} {{ formatTime(slot.startTime) }}-{{ formatTime(slot.endTime) }}
+              {{ formatTime(slot.startTime) }}-{{ formatTime(slot.endTime) }}
             </view>
           </view>
           <view v-if="timeSlots.length === 0" class="slot-empty">
@@ -63,9 +73,11 @@
     <view class="custom-tab-bar">
       <view class="tab-item active" @click="switchToBook">
         <text class="tab-text">预约座位</text>
+        <view class="tab-dot"></view>
       </view>
       <view class="tab-item" @click="switchToUser">
         <text class="tab-text">我的</text>
+        <view class="tab-dot"></view>
       </view>
     </view>
   </view>
@@ -119,6 +131,11 @@ export default {
         url: '/pages/notifications/notifications'
       })
     },
+    goScan() {
+      uni.navigateTo({
+        url: '/pages/scan-checkin/scan-checkin'
+      })
+    },
     async loadRooms() {
       try {
         const res = await api.room.list()
@@ -168,6 +185,7 @@ export default {
     },
     onDateChange(e) {
       this.selectedDate = e.detail.value
+      this.selectedSlotId = null
       this.resetSeatSelection()
       this.refreshSlotAvailability()
       this.loadBookedSeats()
@@ -194,7 +212,7 @@ export default {
         })
       }
     },
-    // 根据所选日期刷新时段可选状态：仅"今天"已结束或临近结束（30分钟内）的时段不可选
+    // 根据所选日期刷新时段可选状态：今天已结束或临近结束（30分钟内）的时段置灰
     refreshSlotAvailability() {
       if (!this.selectedDate) {
         this.timeSlots.forEach(slot => { slot.available = true })
@@ -215,7 +233,14 @@ export default {
       })
     },
     selectSlot(slot) {
-      if (!slot.available) return
+      if (!slot.available) {
+        uni.showToast({
+          title: '该时段已结束或即将结束，无法预约',
+          icon: 'none',
+          duration: 2000
+        })
+        return
+      }
       if (this.selectedSlotId === slot.id) return
 
       this.selectedSlotId = slot.id
@@ -285,50 +310,98 @@ export default {
 }
 </script>
 
-<style>
+<style scoped>
 .book-page {
   min-height: 100vh;
-  background-color: #f5f5f5;
+  background-color: #f6f8fb;
   display: flex;
   flex-direction: column;
 }
 
 .content-wrapper {
   flex: 1;
-  padding: 20rpx;
-  padding-bottom: 140rpx;
+  padding: 24rpx;
+  padding-bottom: 160rpx;
 }
 
 .page-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 30rpx;
+  align-items: flex-start;
+  margin: 8rpx 4rpx 28rpx;
 }
 
-.page-title {
+.greeting-title {
+  display: block;
   font-size: 36rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: #1e2633;
+  letter-spacing: 1rpx;
+}
+
+.greeting-sub {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #8b95a5;
 }
 
 .msg-entry {
   position: relative;
-  padding: 10rpx;
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 1rpx solid #ecf0f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.msg-icon {
-  font-size: 40rpx;
+.header-actions {
+  display: flex;
+  align-items: center;
+}
+
+.scan-entry {
+  width: 72rpx;
+  height: 72rpx;
+  margin-right: 16rpx;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 1rpx solid #ecf0f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scan-icon {
+  width: 34rpx;
+  height: 34rpx;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%2355627a'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%207V5a2%202%200%200%201%202-2h2'/%3E%3Cpath%20d='M17%203h2a2%202%200%200%201%202%202v2'/%3E%3Cpath%20d='M21%2017v2a2%202%200%200%201-2%202h-2'/%3E%3Cpath%20d='M7%2021H5a2%202%200%200%201-2-2v-2'/%3E%3Cpath%20d='M7%2012h10'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.bell-icon {
+  width: 34rpx;
+  height: 34rpx;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%2355627a'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M18%208A6%206%200%200%200%206%208c0%207-3%209-3%209h18s-3-2-3-9'/%3E%3Cpath%20d='M13.73%2021a2%202%200%200%201-3.46%200'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
 }
 
 .msg-badge {
   position: absolute;
-  top: 0;
-  right: 0;
-  min-width: 30rpx;
-  height: 30rpx;
-  background-color: #f44336;
-  border-radius: 15rpx;
+  top: -4rpx;
+  right: -4rpx;
+  min-width: 28rpx;
+  height: 28rpx;
+  background-color: #f04438;
+  border: 2rpx solid #ffffff;
+  border-radius: 14rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -337,18 +410,19 @@ export default {
 
 .msg-badge-text {
   font-size: 20rpx;
-  color: #fff;
+  color: #ffffff;
 }
 
 .form-section {
-  background-color: #fff;
-  border-radius: 12rpx;
-  padding: 25rpx;
-  margin-bottom: 20rpx;
+  background-color: #ffffff;
+  border: 1rpx solid #ecf0f5;
+  border-radius: 24rpx;
+  padding: 36rpx 32rpx 20rpx;
+  box-shadow: 0 8rpx 30rpx rgba(31, 41, 55, 0.04);
 }
 
 .form-item {
-  margin-bottom: 30rpx;
+  margin-bottom: 36rpx;
 }
 
 .form-item:last-child {
@@ -357,74 +431,114 @@ export default {
 
 .label {
   display: block;
-  margin-bottom: 15rpx;
-  font-size: 28rpx;
-  color: #333;
+  margin-bottom: 14rpx;
+  font-size: 24rpx;
+  color: #5c6678;
   font-weight: 500;
 }
 
 .picker {
-  border: 2rpx solid #eee;
-  padding: 20rpx;
-  border-radius: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: 88rpx;
+  padding: 0 26rpx;
+  background-color: #f5f7fa;
+  border: 2rpx solid transparent;
+  border-radius: 14rpx;
+}
+
+.picker-text {
   font-size: 28rpx;
-  color: #333;
+  color: #a9b1bf;
+}
+
+.picker.has-value .picker-text {
+  color: #1e2633;
+}
+
+.picker-chevron {
+  width: 14rpx;
+  height: 14rpx;
+  border-right: 3rpx solid #a9b1bf;
+  border-bottom: 3rpx solid #a9b1bf;
+  transform: rotate(45deg);
+  margin-top: -6rpx;
 }
 
 .time-slots {
   display: flex;
   flex-wrap: wrap;
-  gap: 15rpx;
+  margin: -8rpx;
 }
 
 .time-slot {
-  padding: 15rpx 25rpx;
-  border-radius: 8rpx;
-  font-size: 26rpx;
-  border: 2rpx solid transparent;
+  margin: 8rpx;
+  padding: 16rpx 24rpx;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  background-color: #ffffff;
+  border: 2rpx solid #e3e9f2;
+  color: #4a5568;
 }
 
 .time-slot.available {
-  background-color: #e8f5e9;
-  color: #2e7d32;
-  border-color: #c8e6c9;
+  background-color: #ffffff;
+  color: #4a5568;
+  border-color: #e3e9f2;
 }
 
 .time-slot.booked {
-  background-color: #ffebee;
-  color: #c62828;
-  opacity: 0.6;
+  background-color: #f2f4f7;
+  color: #b0b8c4;
+  border-color: transparent;
 }
 
 .time-slot.selected {
-  background-color: #2196F3;
-  color: white;
-  border-color: #1976D2;
+  background-color: #2f6bff;
+  color: #ffffff;
+  border-color: #2f6bff;
+  box-shadow: 0 6rpx 16rpx rgba(47, 107, 255, 0.22);
 }
 
 .slot-empty {
-  font-size: 26rpx;
-  color: #999;
-  padding: 10rpx 0;
+  font-size: 24rpx;
+  color: #9aa4b2;
+  padding: 12rpx 0;
 }
 
 .seat-placeholder {
-  font-size: 26rpx;
-  color: #999;
-  padding: 20rpx 0;
+  padding: 40rpx 20rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: #9aa4b2;
+  background-color: #f8fafd;
+  border: 2rpx dashed #dde5f0;
+  border-radius: 16rpx;
 }
 
 .submit-btn {
-  background-color: #4CAF50;
-  color: white;
-  font-size: 32rpx;
-  height: 90rpx;
-  line-height: 90rpx;
-  border-radius: 12rpx;
+  margin-top: 28rpx;
+  height: 92rpx;
+  line-height: 92rpx;
+  background-color: #2f6bff;
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 600;
+  letter-spacing: 4rpx;
+  border: none;
+  border-radius: 14rpx;
+}
+
+.submit-btn::after {
+  border: none;
 }
 
 .submit-btn:disabled {
-  background-color: #ccc;
+  background-color: #c9d4e8;
+  color: #ffffff;
+  opacity: 1;
 }
 
 .custom-tab-bar {
@@ -432,11 +546,11 @@ export default {
   bottom: 0;
   left: 0;
   right: 0;
-  background-color: white;
+  background-color: #ffffff;
+  border-top: 1rpx solid #eef1f5;
   display: flex;
-  box-shadow: 0 -2rpx 10rpx rgba(0, 0, 0, 0.1);
-  padding: 15rpx 0;
-  padding-bottom: calc(15rpx + env(safe-area-inset-bottom));
+  padding: 14rpx 0;
+  padding-bottom: calc(14rpx + env(safe-area-inset-bottom));
   z-index: 999;
 }
 
@@ -449,13 +563,25 @@ export default {
 }
 
 .tab-text {
-  font-size: 28rpx;
-  color: #999;
-  padding: 10rpx 0;
+  font-size: 26rpx;
+  color: #98a2b3;
+  padding: 6rpx 0;
 }
 
 .tab-item.active .tab-text {
-  color: #4CAF50;
-  font-weight: 500;
+  color: #2f6bff;
+  font-weight: 600;
+}
+
+.tab-dot {
+  width: 8rpx;
+  height: 8rpx;
+  margin-top: 4rpx;
+  border-radius: 50%;
+  background-color: transparent;
+}
+
+.tab-item.active .tab-dot {
+  background-color: #2f6bff;
 }
 </style>

@@ -4,7 +4,7 @@
       <text class="room-name">{{ roomName }}</text>
       <text class="date-info">{{ displayDate }}</text>
     </view>
-    
+
     <view class="legend">
       <view class="legend-item">
         <view class="legend-seat available"></view>
@@ -19,31 +19,29 @@
         <text>已选</text>
       </view>
     </view>
-    
+
     <view class="room-layout">
       <view class="top-area">
         <view class="facilities-group">
-          <view class="water-area">
-            <view class="water-icon">🚰</view>
-            <text class="area-label">饮水机</text>
+          <view class="facility-chip">
+            <text>饮水机</text>
           </view>
-          <view class="toilet-area">
-            <view class="toilet-icon">🚻</view>
-            <text class="area-label">卫生间</text>
+          <view class="facility-chip">
+            <text>卫生间</text>
           </view>
         </view>
       </view>
-      
+
       <view class="tables-area">
-        <view 
-          v-for="(table, tableIndex) in tables" 
+        <view
+          v-for="(table, tableIndex) in tables"
           :key="tableIndex"
           class="table-group"
         >
           <view class="table-desk">
             <view class="seats-top">
-              <view 
-                v-for="seat in table.topSeats" 
+              <view
+                v-for="seat in table.topSeats"
                 :key="seat.id"
                 :class="['seat', getSeatClass(seat)]"
                 @click="selectSeat(seat)"
@@ -52,11 +50,11 @@
               </view>
             </view>
             <view class="desk-surface">
-              <text class="desk-label">桌子{{ tableIndex + 1 }}</text>
+              <text class="desk-label">桌子 {{ tableIndex + 1 }}</text>
             </view>
             <view class="seats-bottom">
-              <view 
-                v-for="seat in table.bottomSeats" 
+              <view
+                v-for="seat in table.bottomSeats"
                 :key="seat.id"
                 :class="['seat', getSeatClass(seat)]"
                 @click="selectSeat(seat)"
@@ -67,15 +65,16 @@
           </view>
         </view>
       </view>
-      
+
       <view class="entrance">
+        <view class="entrance-arrow"></view>
         <text class="entrance-text">入口</text>
-        <view class="entrance-arrow">⬆</view>
       </view>
     </view>
-    
+
     <view class="seat-info" v-if="selectedSeat">
-      <text class="info-text">已选座位: {{ selectedSeat.number }}号 ({{ selectedSeat.table }}桌{{ selectedSeat.side === 'top' ? '上' : '下' }}排)</text>
+      <view class="info-dot"></view>
+      <text class="info-text">已选 {{ selectedSeat.number }} 号座位 · 第 {{ selectedSeat.table }} 桌</text>
     </view>
   </view>
 </template>
@@ -116,14 +115,14 @@ export default {
       const seatsPerTable = 8
       const topSeats = 4
       let globalSeatNum = 1
-      
+
       for (let t = 0; t < 5; t++) {
         const table = {
           id: `table-${t}`,
           topSeats: [],
           bottomSeats: []
         }
-        
+
         for (let i = 0; i < topSeats; i++) {
           table.topSeats.push({
             id: `seat-${t}-top-${i}`,
@@ -134,7 +133,7 @@ export default {
             col: i
           })
         }
-        
+
         for (let i = 0; i < topSeats; i++) {
           table.bottomSeats.push({
             id: `seat-${t}-bottom-${i}`,
@@ -145,24 +144,24 @@ export default {
             col: i
           })
         }
-        
+
         tables.push(table)
       }
       return tables
     },
     getSeatClass(seat) {
       const classes = []
-      
+
       if (this.bookedSeats.includes(seat.number)) {
         classes.push('booked')
       } else {
         classes.push('available')
       }
-      
+
       if (this.selectedSeat && this.selectedSeat.id === seat.id) {
         classes.push('selected')
       }
-      
+
       return classes
     },
     selectSeat(seat) {
@@ -173,13 +172,13 @@ export default {
         })
         return
       }
-      
+
       if (this.selectedSeat && this.selectedSeat.id === seat.id) {
         this.selectedSeat = null
       } else {
         this.selectedSeat = seat
       }
-      
+
       this.$emit('select', this.selectedSeat)
     },
     resetSelection() {
@@ -197,229 +196,241 @@ export default {
 
 <style scoped>
 .seat-grid-container {
-  padding: 20rpx;
+  padding: 0;
 }
 
 .room-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20rpx;
+  margin-bottom: 16rpx;
 }
 
 .room-name {
-  font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1e2633;
 }
 
 .date-info {
-  font-size: 26rpx;
-  color: #666;
+  font-size: 22rpx;
+  color: #8b95a5;
+  background-color: #f2f5fa;
+  padding: 6rpx 16rpx;
+  border-radius: 20rpx;
 }
 
 .legend {
   display: flex;
   justify-content: center;
-  gap: 40rpx;
-  margin-bottom: 30rpx;
-  padding: 15rpx;
-  background-color: #f5f5f5;
-  border-radius: 8rpx;
+  flex-wrap: wrap;
+  margin-bottom: 20rpx;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 10rpx;
-  font-size: 24rpx;
-  color: #666;
+  margin: 0 16rpx;
+  font-size: 22rpx;
+  color: #7a8698;
 }
 
 .legend-seat {
-  width: 36rpx;
-  height: 36rpx;
+  box-sizing: border-box;
+  width: 24rpx;
+  height: 24rpx;
+  margin-right: 8rpx;
   border-radius: 6rpx;
 }
 
 .legend-seat.available {
-  background-color: #e8f5e9;
-  border: 2rpx solid #4CAF50;
+  background-color: #ffffff;
+  border: 2rpx solid #dce3ed;
 }
 
 .legend-seat.booked {
-  background-color: #ffebee;
-  border: 2rpx solid #f44336;
+  background-color: #eef1f5;
+  border: 2rpx solid #eef1f5;
 }
 
 .legend-seat.selected {
-  background-color: #2196F3;
-  border: 2rpx solid #1976D2;
+  background-color: #2f6bff;
+  border: 2rpx solid #2f6bff;
 }
 
 .room-layout {
-  background-color: #fafafa;
-  border-radius: 12rpx;
-  padding: 20rpx;
   position: relative;
+  background-color: #f8fafd;
+  border: 1rpx solid #eef2f7;
+  border-radius: 20rpx;
+  padding: 20rpx 20rpx 64rpx;
 }
 
 .top-area {
   display: flex;
   justify-content: flex-end;
-  padding: 0 20rpx;
-  margin-bottom: 20rpx;
+  margin-bottom: 8rpx;
 }
 
 .facilities-group {
   display: flex;
-  gap: 20rpx;
 }
 
-.toilet-area,
-.water-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 15rpx 30rpx;
-  background-color: #e8e8e8;
-  border-radius: 8rpx;
-}
-
-.toilet-icon,
-.water-icon {
-  font-size: 40rpx;
-  margin-bottom: 5rpx;
-}
-
-.area-label {
+.facility-chip {
+  margin-left: 12rpx;
+  padding: 8rpx 18rpx;
+  background-color: #ffffff;
+  border: 1rpx solid #e3e9f2;
+  border-radius: 20rpx;
   font-size: 22rpx;
-  color: #666;
+  color: #6b7788;
 }
 
 .tables-area {
   display: flex;
   flex-direction: column;
-  gap: 30rpx;
-  padding: 20rpx 0;
+  padding: 8rpx 0;
 }
 
 .table-group {
   display: flex;
   justify-content: center;
+  margin-bottom: 24rpx;
+}
+
+.table-group:last-child {
+  margin-bottom: 0;
 }
 
 .table-desk {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 95%;
-  max-width: 700rpx;
+  width: 100%;
+  max-width: 640rpx;
 }
 
 .seats-top,
 .seats-bottom {
   display: flex;
   justify-content: center;
-  gap: 15rpx;
-  padding: 10rpx 0;
-}
-
-.desk-surface {
-  width: 100%;
-  height: 60rpx;
-  background-color: #CD853F;
-  border-radius: 8rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.2);
-}
-
-.desk-label {
-  font-size: 24rpx;
-  color: #FFE4B5;
-  font-weight: bold;
+  padding: 8rpx 0;
 }
 
 .seat {
-  width: 70rpx;
-  height: 70rpx;
-  border-radius: 8rpx;
+  box-sizing: border-box;
+  width: 64rpx;
+  height: 64rpx;
+  margin: 0 6rpx;
+  border-radius: 12rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
 }
 
 .seat-num {
   font-size: 24rpx;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .seat.available {
-  background-color: #e8f5e9;
-  border: 2rpx solid #4CAF50;
+  background-color: #ffffff;
+  border: 2rpx solid #dce3ed;
 }
 
 .seat.available .seat-num {
-  color: #2e7d32;
+  color: #55627a;
 }
 
 .seat.available:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 .seat.booked {
-  background-color: #ffebee;
-  border: 2rpx solid #f44336;
+  background-color: #eef1f5;
+  border: 2rpx solid transparent;
 }
 
 .seat.booked .seat-num {
-  color: #c62828;
+  color: #aeb7c4;
 }
 
 .seat.selected {
-  background-color: #2196F3;
-  border: 2rpx solid #1976D2;
-  transform: scale(1.1);
-  box-shadow: 0 4rpx 12rpx rgba(33, 150, 243, 0.4);
+  background-color: #2f6bff;
+  border: 2rpx solid #2f6bff;
+  transform: scale(1.04);
+  box-shadow: 0 6rpx 14rpx rgba(47, 107, 255, 0.3);
 }
 
 .seat.selected .seat-num {
-  color: white;
+  color: #ffffff;
+}
+
+.desk-surface {
+  width: 360rpx;
+  max-width: 100%;
+  height: 56rpx;
+  margin: 6rpx 0;
+  background-color: #e8eef8;
+  border: 1rpx solid #dce5f2;
+  border-radius: 10rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.desk-label {
+  font-size: 22rpx;
+  font-weight: 500;
+  letter-spacing: 1rpx;
+  color: #5e6d84;
 }
 
 .entrance {
   position: absolute;
-  bottom: 10rpx;
   left: 20rpx;
+  bottom: 16rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10rpx;
-}
-
-.entrance-text {
-  font-size: 24rpx;
-  color: #999;
 }
 
 .entrance-arrow {
-  font-size: 30rpx;
+  width: 14rpx;
+  height: 14rpx;
+  margin-bottom: 6rpx;
+  border-top: 3rpx solid #98a2b3;
+  border-left: 3rpx solid #98a2b3;
+  transform: rotate(45deg);
+}
+
+.entrance-text {
+  font-size: 20rpx;
+  color: #98a2b3;
 }
 
 .seat-info {
-  text-align: center;
-  margin-top: 20rpx;
-  padding: 15rpx;
-  background-color: #e3f2fd;
-  border-radius: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16rpx;
+  padding: 16rpx 20rpx;
+  background-color: #eaf0ff;
+  border-radius: 14rpx;
+}
+
+.info-dot {
+  width: 10rpx;
+  height: 10rpx;
+  margin-right: 12rpx;
+  border-radius: 50%;
+  background-color: #2f6bff;
 }
 
 .info-text {
-  font-size: 28rpx;
-  color: #1976D2;
+  font-size: 24rpx;
   font-weight: 500;
+  color: #2f6bff;
 }
 </style>

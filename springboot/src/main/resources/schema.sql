@@ -60,7 +60,8 @@ CREATE TABLE IF NOT EXISTS time_slots (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 预约记录表
--- status: confirmed(待签到) / checked_in(已签到) / cancelled(已取消) / violated(已违规)
+-- status: confirmed(待签到) / checked_in(已签到) / checked_out(已签退)
+--         / cancelled(已取消) / violated(已违规)
 -- slot_id 关联时段；time_range 为时段文本快照；checkin_deadline 签到截止时刻
 -- remind_sent 到期提醒已发送标记（FR-07）；violation 列为 V1 遗留已弃用，由 violated 状态取代
 CREATE TABLE IF NOT EXISTS reservations (
@@ -164,11 +165,11 @@ INSERT INTO users (username, password, real_name, role, created_at, updated_at) 
 ('20250002', '123456', '李四', 'USER', NOW(), NOW());
 
 INSERT INTO time_slots (slot_name, start_time, end_time, enabled, created_at, updated_at) VALUES
-('上午一', '08:00:00', '10:00:00', TRUE, NOW(), NOW()),
-('上午二', '10:00:00', '12:00:00', TRUE, NOW(), NOW()),
-('下午一', '13:00:00', '15:00:00', TRUE, NOW(), NOW()),
-('下午二', '15:00:00', '17:00:00', TRUE, NOW(), NOW()),
-('晚间', '18:00:00', '21:00:00', TRUE, NOW(), NOW());
+('08:00-10:00', '08:00:00', '10:00:00', TRUE, NOW(), NOW()),
+('10:00-12:00', '10:00:00', '12:00:00', TRUE, NOW(), NOW()),
+('13:00-15:00', '13:00:00', '15:00:00', TRUE, NOW(), NOW()),
+('15:00-17:00', '15:00:00', '17:00:00', TRUE, NOW(), NOW()),
+('18:00-21:00', '18:00:00', '21:00:00', TRUE, NOW(), NOW());
 
 INSERT INTO app_configs (config_key, config_value, description) VALUES
 ('daily_limit', '2', '每人每日预约次数上限（FR-10）'),

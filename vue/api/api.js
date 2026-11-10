@@ -110,6 +110,13 @@ export const api = {
         method: 'POST',
         data: data
       })
+    },
+
+    checkout(id) {
+      return request({
+        url: `/reservation/${id}/checkout`,
+        method: 'POST'
+      })
     }
   },
 

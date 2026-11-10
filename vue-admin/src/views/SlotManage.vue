@@ -45,7 +45,7 @@
         <h3>{{ showEditDialog ? '编辑时段' : '新增时段' }}</h3>
         <div class="form-item">
           <label>时段名称</label>
-          <input v-model="form.slotName" type="text" placeholder="如: 上午第一时段" />
+          <input v-model="form.slotName" type="text" placeholder="如: 08:00-10:00" />
         </div>
         <div class="form-item">
           <label>开始时间</label>

@@ -49,6 +49,30 @@ public class CleanupService {
                 .orElse(def);
     }
 
+    /**
+     * 自动签退：时段已结束但学生未主动签退的预约，自动置为已签退并释放座位
+     * 判定条件：状态为 checked_in 且（预约日期 + 时段结束时间）早于当前时刻
+     */
+    @Transactional
+    public int autoCheckoutExpired() {
+        LocalDateTime now = LocalDateTime.now();
+        List<Reservation> list = reservationRepository.findByStatus("checked_in");
+        int count = 0;
+        for (Reservation r : list) {
+            if (r.getSlot() == null) {
+                continue;
+            }
+            LocalDateTime slotEnd = r.getDate().atTime(r.getSlot().getEndTime());
+            if (now.isAfter(slotEnd)) {
+                r.setStatus("checked_out");
+                r.setCheckOutTime(now);
+                reservationRepository.save(r);
+                count++;
+            }
+        }
+        return count;
+    }
+
     /** FR-07 到期提醒：签到截止前 5 分钟推送站内提醒（定时触发，仅一次） */
     @Transactional
     public int sendCheckinReminders() {

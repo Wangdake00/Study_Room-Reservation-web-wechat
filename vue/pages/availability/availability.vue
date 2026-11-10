@@ -27,7 +27,7 @@
       <view class="slot-chips">
         <view v-for="slot in timeSlots" :key="slot.id"
           :class="['slot-chip', selectedSlotId === slot.id ? 'active' : '']" @click="selectSlot(slot)">
-          {{ slot.slotName }} {{ formatTime(slot.startTime) }}-{{ formatTime(slot.endTime) }}
+          {{ formatTime(slot.startTime) }}-{{ formatTime(slot.endTime) }}
         </view>
       </view>
       <view v-if="timeSlots.length === 0" class="slot-empty">
