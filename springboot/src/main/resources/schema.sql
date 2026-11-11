@@ -172,7 +172,7 @@ INSERT INTO time_slots (slot_name, start_time, end_time, enabled, created_at, up
 
 INSERT INTO app_configs (config_key, config_value, description) VALUES
 ('daily_limit', '2', '每人每日预约次数上限（FR-10）'),
-('checkin_deadline_minutes', '15', '预约时段开始后允许签到的宽限分钟数（FR-06）'),
+('checkin_deadline_minutes', '10', '签到截止：时段结束前10分钟仍未签到则违约'),
 ('occupy_alert_threshold', '3', '触发恶意占座预警的累计违规次数阈值（FR-14）'),
 ('restrict_max_days', '7', '违规限制预约的最大天数（FR-11）');
 

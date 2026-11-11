@@ -213,8 +213,9 @@ public class ReservationController {
         reservation.setDate(date);
         reservation.setTimeRange(slot.getSlotName());
         reservation.setStatus("confirmed");
-        int graceMinutes = configInt("checkin_deadline_minutes", 15);
-        reservation.setCheckinDeadline(date.atTime(slot.getStartTime()).plusMinutes(graceMinutes));
+        // 签到截止 = 时段结束时间 - 10分钟（宽松规则：结束前10分钟仍未签到则违约）
+        int cutoffMinutes = configInt("checkin_deadline_minutes", 10);
+        reservation.setCheckinDeadline(date.atTime(slot.getEndTime()).minusMinutes(cutoffMinutes));
         reservation.setRemindSent(false);
         reservationRepository.save(reservation);
 
