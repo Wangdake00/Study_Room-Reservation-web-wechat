@@ -165,11 +165,10 @@ INSERT INTO users (username, password, real_name, role, created_at, updated_at) 
 ('20250002', '123456', '李四', 'USER', NOW(), NOW());
 
 INSERT INTO time_slots (slot_name, start_time, end_time, enabled, created_at, updated_at) VALUES
-('08:00-10:00', '08:00:00', '10:00:00', TRUE, NOW(), NOW()),
-('10:00-12:00', '10:00:00', '12:00:00', TRUE, NOW(), NOW()),
-('13:00-15:00', '13:00:00', '15:00:00', TRUE, NOW(), NOW()),
-('15:00-17:00', '15:00:00', '17:00:00', TRUE, NOW(), NOW()),
-('18:00-21:00', '18:00:00', '21:00:00', TRUE, NOW(), NOW());
+('上午', '08:00:00', '12:00:00', TRUE, NOW(), NOW()),
+('中午', '12:00:00', '14:00:00', TRUE, NOW(), NOW()),
+('下午', '14:00:00', '18:00:00', TRUE, NOW(), NOW()),
+('晚间', '18:00:00', '21:00:00', TRUE, NOW(), NOW());
 
 INSERT INTO app_configs (config_key, config_value, description) VALUES
 ('daily_limit', '2', '每人每日预约次数上限（FR-10）'),
