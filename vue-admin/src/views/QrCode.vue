@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="qr-code-page">
     <div class="header">
       <h1 class="page-title">签到二维码</h1>
@@ -126,7 +126,7 @@ export default {
 
 <style scoped>
 .qr-code-page {
-  max-width: 1200px;
+  width: 100%;
 }
 
 .header {

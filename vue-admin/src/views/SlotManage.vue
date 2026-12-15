@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="slot-manage">
     <div class="header">
       <h1 class="page-title">时段管理</h1>
@@ -166,7 +166,7 @@ export default {
 
 <style scoped>
 .slot-manage {
-  max-width: 1200px;
+  width: 100%;
 }
 
 .header {

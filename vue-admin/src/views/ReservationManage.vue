@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="reservation-manage">
     <div class="header">
       <h1 class="page-title">预约管理</h1>
@@ -113,7 +113,7 @@ export default {
 
 <style scoped>
 .reservation-manage {
-  max-width: 1400px;
+  width: 100%;
 }
 
 .header {
@@ -152,7 +152,6 @@ export default {
 .table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 1100px;
 }
 
 .table th,

@@ -12,3 +12,19 @@ body {
 #app {
   min-height: 100vh;
 }
+
+/* 响应式适配：窄屏下侧边栏收窄 */
+@media (max-width: 1200px) {
+  .sidebar {
+    width: 180px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    width: 140px !important;
+  }
+  .content {
+    padding: 15px !important;
+  }
+}

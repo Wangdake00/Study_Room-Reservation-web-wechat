@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="violation-manage">
     <div class="header">
       <h1 class="page-title">违规管理</h1>
@@ -186,7 +186,7 @@ export default {
 
 <style scoped>
 .violation-manage {
-  max-width: 1400px;
+  width: 100%;
 }
 
 .header {
@@ -211,7 +211,6 @@ export default {
 .table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 1200px;
 }
 
 .table th,

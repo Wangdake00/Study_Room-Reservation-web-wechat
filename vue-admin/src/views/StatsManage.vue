@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="stats-manage">
     <div class="header">
       <h1 class="page-title">使用率统计</h1>
@@ -154,7 +154,7 @@ export default {
 
 <style scoped>
 .stats-manage {
-  max-width: 1400px;
+  width: 100%;
 }
 
 .header {

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="room-manage">
     <div class="header">
       <h1 class="page-title">自习室管理</h1>
@@ -146,7 +146,7 @@ export default {
 
 <style scoped>
 .room-manage {
-  max-width: 1200px;
+  width: 100%;
 }
 
 .header {

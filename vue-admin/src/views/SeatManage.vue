@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="seat-manage">
     <div class="header">
       <h1 class="page-title">座位管理</h1>
@@ -250,7 +250,7 @@ export default {
 
 <style scoped>
 .seat-manage {
-  max-width: 1200px;
+  width: 100%;
 }
 
 .header {

@@ -148,7 +148,7 @@ export default {
 
 <style scoped>
 .user-manage {
-  max-width: 1200px;
+  width: 100%;
 }
 
 .header {

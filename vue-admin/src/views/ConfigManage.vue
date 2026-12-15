@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="config-manage">
     <div class="header">
       <h1 class="page-title">系统配置</h1>
@@ -75,7 +75,7 @@ export default {
 
 <style scoped>
 .config-manage {
-  max-width: 1200px;
+  width: 100%;
 }
 
 .header {
