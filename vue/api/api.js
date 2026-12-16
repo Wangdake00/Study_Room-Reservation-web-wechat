@@ -1,5 +1,22 @@
 const baseUrl = 'http://localhost:8080/api'
 
+let redirectingToLogin = false
+
+// 登录失效统一处理：清除本地登录信息并跳转登录页
+const handleUnauthorized = (message) => {
+  uni.removeStorageSync('token')
+  uni.removeStorageSync('username')
+  if (redirectingToLogin) return
+  redirectingToLogin = true
+  uni.showToast({ title: message || '登录已过期，请重新登录', icon: 'none' })
+  setTimeout(() => {
+    uni.reLaunch({
+      url: '/pages/login/login',
+      complete: () => { redirectingToLogin = false }
+    })
+  }, 800)
+}
+
 const request = (options) => {
   return new Promise((resolve, reject) => {
     uni.request({
@@ -16,6 +33,9 @@ const request = (options) => {
           const result = res.data
           if (result && result.code === 200) {
             resolve(result.data)
+          } else if (result && result.code === 401) {
+            handleUnauthorized(result.message)
+            reject(new Error(result.message || '登录已过期，请重新登录'))
           } else {
             reject(new Error(result?.message || '操作失败'))
           }

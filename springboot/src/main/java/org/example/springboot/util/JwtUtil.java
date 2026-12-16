@@ -2,12 +2,12 @@ package org.example.springboot.util;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 /**
@@ -26,10 +26,18 @@ public class JwtUtil {
     private Long expiration;
 
     /**
-     * 签名密钥，使用HS512算法自动生成安全密钥
-     * HS512：HMAC-SHA-512 加密算法，安全性高
+     * 签名密钥，从配置 jwt.secret 读取（固定密钥，服务重启后已签发的令牌仍然有效）
+     * 字段初始值供不启动 Spring 容器的单元测试使用
      */
-    private SecretKey secretKey = Keys.secretKeyFor(SignatureAlgorithm.HS512);
+    @Value("${jwt.secret}")
+    private String secret = "studyRoomSecretKey2024_jwt_hs512_secret_key_for_course_project_1234567890";
+
+    /**
+     * 由配置密钥构造 HS512 签名密钥（要求密钥不少于 64 字节）
+     */
+    private SecretKey getSecretKey() {
+        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
 
     /**
      * 生成JWT Token
@@ -45,7 +53,7 @@ public class JwtUtil {
                 .setSubject(username)        // Payload：存储用户名
                 .setIssuedAt(now)            // Payload：签发时间
                 .setExpiration(expiryDate)   // Payload：过期时间
-                .signWith(secretKey)         // Signature：使用密钥签名
+                .signWith(getSecretKey())    // Signature：使用密钥签名
                 .compact();                  // 压缩成字符串
     }
 
@@ -56,10 +64,10 @@ public class JwtUtil {
      */
     public Claims parseToken(String token) {
         return Jwts.parserBuilder()
-                .setSigningKey(secretKey)    // 设置签名密钥用于验证
+                .setSigningKey(getSecretKey())   // 设置签名密钥用于验证
                 .build()
-                .parseClaimsJws(token)       // 解析Token并验证签名
-                .getBody();                  // 获取载荷部分
+                .parseClaimsJws(token)           // 解析Token并验证签名
+                .getBody();                      // 获取载荷部分
     }
 
     /**
@@ -80,7 +88,7 @@ public class JwtUtil {
      */
     public boolean validateToken(String token) {
         try {
-            Jwts.parserBuilder().setSigningKey(secretKey).build().parseClaimsJws(token);
+            Jwts.parserBuilder().setSigningKey(getSecretKey()).build().parseClaimsJws(token);
             return true;
         } catch (Exception e) {
             // 异常情况：签名错误、Token过期、格式错误等
